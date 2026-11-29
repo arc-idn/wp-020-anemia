@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use this paper, its code or its tables, please cite the working paper as below."
+type: software
+title: "Iron-Deficiency and Nutritional Anaemia in National Health Insurance, 2015-2024"
+version: "1"
+date-released: 2026-11-29
+url: "https://arcinstitute.or.id/working-papers/20/"
+repository-code: "https://github.com/arc-idn/wp-020-anemia"
+license:
+  - CC-BY-4.0
+  - MIT
+authors:
+  - name: "ARC Research Center, Non-Communicable Diseases"
+abstract: "Anaemia affected 24.3% of the world population in 2021 (GBD 2021 Anaemia Collaborators, 2023). The Indonesia Health Survey of 2023 measured low haemoglobin in 17.4% of Indonesia’s population (Ministry of Health, Republic of Indonesia, 2023). The national health insurance scheme, Jaminan Kesehatan Nasional (JKN), covers most of the population. Little is known from JKN claims about the number and profile of patients served with a diagnosis of iron-deficiency or nutritional anaemia, where the diagnosis is recorded, hospital care, cost or differences between members. The study described nutritional anaemia in JKN claims from 2015 to 2024. Eight research questions covered the patient count and profile, the gap between claims and anaemia measured in the community, the care pathway, hospital care and deaths, other diseases, cost and equity."
+keywords:
+  - "JKN Services"
+  - "anaemia"
+  - "iron deficiency"
+  - "nutrition"
+  - "JKN"
+  - "utilisation"
+preferred-citation:
+  type: report
+  title: "Iron-Deficiency and Nutritional Anaemia in National Health Insurance, 2015-2024"
+  authors:
+    - name: "ARC Research Center, Non-Communicable Diseases"
+  institution:
+    name: "ARC Institute"
+  collection-title: "ARC Working Papers"
+  number: "20"
+  volume: 1
+  issue: "2"
+  version: "1"
+  year: 2026
+  month: 11
+  date-published: 2026-11-29
+  url: "https://arcinstitute.or.id/working-papers/20/"
+  license: CC-BY-4.0

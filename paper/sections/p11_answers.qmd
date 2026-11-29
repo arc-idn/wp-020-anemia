@@ -1,0 +1,17 @@
+# Answers to the research questions {#sec-answers}
+
+**RQ1: How many patients does JKN serve with a nutritional-anaemia diagnosis, and how has the number changed?** JKN served `r N$y24$text` weighted patients in 2024 (`r N$rate24$text` per 100,000 members), compared with `r N$y15$text` patients in 2015 (`r N$rate15$text` per 100,000 members). The rate fell in 2020 and 2021, then rose above the 2019 level in 2023. About one patient in five had anaemia as the main diagnosis of a hospital claim.
+
+**RQ2: Who are the patients?** Women make up most patients (`r N$fem_pat$text`), and women of reproductive age and children under five account for `r N$prio_share$text` of patients. Adults aged 60 years and older, self-paying members and non-workers are over-represented relative to members, while children aged 5 to 18 years and members in Maluku and Papua are under-represented.
+
+**RQ3: How wide is the gap between the anaemia measured in the community and the anaemia recorded in claims?** The 2023 survey measured low haemoglobin in `r N$ski_all$text` of the population, and in 2024 JKN served one woman of reproductive age with the code for every `r N$gap_wra_ratio$text` women with low haemoglobin in the survey. The ratio compares two sources and is not a rate of missed diagnoses.
+
+**RQ4: Where is the anaemia recorded?** Three of every four weighted patients were recorded in hospital only, while primary care recorded about one contact in eight. The share of hospital claims with a referral number from primary care cannot be read before 2018. Other hospitals account for most referrals with a named referring facility.
+
+**RQ5: What hospital care do the patients receive, and how many die?** Inpatient claims make up `r N$set_inp$text` of hospital claims with the code. The median stay is `r N$los_med$text` days and inpatient case fatality is `r N$cfr$text`. Most claims flagged for a blood-related package belong to a group of red blood cell disorders. The marker measures neither transfusion nor severity.
+
+**RQ6: Which other diseases do the patients carry?** Digestive disorders or bleeding, diabetes, pregnancy or delivery and chronic kidney disease are the most common, and about two of every three hospital patients carry at least one of the five groups of conditions.
+
+**RQ7: What do the anaemia claims cost?** Claims with the code in any position cost JKN `r N$cost_any_tril$text` in 2015 to 2024, claims with the code as the main diagnosis cost `r N$cost_prim_tril$text` in 2017 to 2024, and the top 10% of patients account for `r N$par10$text` of the amount.
+
+**RQ8: Are the patients served equally?** The proportion of members served is `r N$icl$text` times as high among self-paying members as among subsidised members, varies `r N$prov_ratio$text`-fold across provinces and does not follow the prevalence measured in the community.

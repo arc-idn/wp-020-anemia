@@ -1,0 +1,60 @@
+# Methods {#sec-methods}
+
+## Design and units of analysis {#sec-methods-design}
+
+The study descriptively analyses claims and two national surveys. The study does not estimate the effect of any exposure, so every difference between groups is an association. The analysis uses three units, named in each exhibit caption. A **patient** is a person counted once. The analysis counts patients for the number served, profile, geography, deaths, spending concentration and equity measures. A **claim or contact** is one service. A patient may have many claims or contacts. Claim or contact analyses cover care volume, referrals, packages, comorbid codes and cost. An **inpatient episode** is one hospital admission. Inpatient episodes are used for length of stay and case fatality.
+
+## Weighting and rates {#sec-methods-weights}
+
+Every count is the sum of the PSTV15 weights for patients or claims. The weights project the sample to Jaminan Kesehatan Nasional (JKN) membership. The annual served rate is the weighted number of patients with the code that year per 100,000 members of the national scheme. Annual member totals come from the national social security council. Rates by province, island and membership segment divide the weighted number of patients over ten years by the weighted members of the sample, so each rate gives the proportion of members ever served with the code per 100,000 or per 1,000 members. The cumulative rates cover multiple years, and the analysis makes no comparison between cumulative and annual rates.
+
+## Comparison with the community prevalence {#sec-methods-triangulation}
+
+The paper compares patients served with anaemia measured in the 2023 national survey in three ways. Prevalence is the weighted share of persons whose haemoglobin falls below the World Health Organization threshold for each person's age and sex [@who2011]. The survey's national projection gives the weighted count of persons with anaemia in the community. For women of reproductive age, the comparison divides the number with measured anaemia by the number served with the code in 2024. The comparison is a ratio of two different counts, not a rate of diagnosis, because the sources differ in definition, population and year.
+
+## Equity measures {#sec-methods-equity}
+
+The **representation index** divides a group's share among patients by the group's share among members of the sample. A representation index above 1 means the group's share is larger among patients than among members. The **inverse care law ratio** divides the rate of the self-paying informal segment (PBPU) by the simple mean of the rates for the two subsidised segments (PBI APBN and PBI APBD) [@hart1971]. The analysis computes the **concentration index** of the served rate across the five membership segments in a fixed income order, from the central subsidised segment to non-workers. The index uses the form without correction for a bounded outcome [@wagstaff1991]. The analysis assumes the fixed segment order because claims lack household wealth data. The index therefore measures concentration across segments without measuring wealth. Using unweighted patient counts, a **chi-square test** and **Cramér's V** describe the association between membership segment and the share of patients ever admitted.
+
+## Cost and concentration of spending {#sec-methods-cost}
+
+Cost is the amount verified by BPJS Kesehatan (field FKL48), weighted by PSTV15 and expressed in IDR billion or IDR trillion in current rupiah without inflation adjustment. The verified amount covers the whole claim. Claims often carry the anaemia code as a secondary diagnosis in a larger episode, such as cancer or kidney failure, so the paper reports costs for claims with the code in any diagnosis field and separately for claims with the code as the main diagnosis. The main-diagnosis scope is the more conservative measure of cost that follows from anaemia. The spending concentration analysis ranks patients by the verified amount of their claims and reports the share of spending held by the top 1, 5, 10 and 20 per cent of patients, each weighted.
+
+## Inference {#sec-methods-inference}
+
+The paper reports weighted point estimates with a sample count for each estimate, but no confidence intervals. The one per cent sample is small for rare groups, such as children in some provinces. Sample counts in the tables show where estimates rest on few patients. The segment test uses unweighted counts, so the results describe only the sample.
+
+## Assumptions {#sec-methods-assumptions}
+
+@tbl-assumptions lists the assumptions behind the Results and what changes under each assumption.
+
+```{r}
+#| label: tbl-assumptions
+#| tbl-cap: "Assumptions of the analysis and what each assumption changes"
+# Table of the assumptions of the analysis. Reads nothing; writes nothing.
+tab(data.frame(
+  No = paste0("A", 1:9),
+  Assumption = c(
+    "The weights PSTV15 project the sample to the national membership",
+    "A claim with the code D50 or D64 identifies a patient with anaemia",
+    "The main diagnosis of a hospital claim is the field FKL15A alone",
+    "The verified amount of a claim is attributed to anaemia when the code stands anywhere in the claim, and separately when the code is the main diagnosis",
+    "A package text that contains the word for transfusion or for blood marks a claim with a blood-related package",
+    "The comorbid groups are read from the hospital claims of the patients",
+    "The five membership segments have a fixed order of income",
+    "The measured haemoglobin of the surveys, compared with the thresholds of 2011, gives the community prevalence",
+    "The age of a patient is the age in the year of the first claim with the code"),
+  `What the assumption changes` = c(
+    "The weighted members exceed the council total, so rates that divide by the weighted file are lower than rates that divide by the council total",
+    "People who are not tested, or are tested and not coded, are absent, so the number served is a lower bound of the anaemia in the community",
+    "The series of the main diagnosis starts in 2017 and the main diagnosis is understated in 2017 and 2018 (Appendix A.1)",
+    "The amount for claims with the code in any position overstates the cost that follows from anaemia",
+    "The marker overstates transfusion, because most flagged claims belong to a group of red blood cell disorders (Appendix A.1)",
+    "Patients seen only in primary care have no comorbid information, and the shares are lower bounds",
+    "The concentration index is a measure of the segments and not of wealth",
+    "The prevalence of women of reproductive age is slightly overstated because pregnancy is not recorded, and no altitude or smoking adjustment is made",
+    "A patient who was already known before the first claim of the sample is counted as new at the first claim of the sample"),
+  check.names = FALSE))
+```
+
+*Note.* Appendix A.1 uses computed figures to examine assumptions A3, A5 and A6. *Source:* this study.

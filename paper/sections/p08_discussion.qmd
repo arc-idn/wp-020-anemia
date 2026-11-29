@@ -1,0 +1,55 @@
+# Discussion {#sec-discussion}
+
+## Principal findings {#sec-disc-main}
+
+**JKN claims record a growing number of patients with a diagnosis of iron-deficiency or nutritional anaemia, mostly in hospital and mostly as an accompaniment of other disease, and the number is a small part of the anaemia measured in the community.** JKN served `r N$y24$text` patients in 2024, `r N$rate24$text` per 100,000 members, while the 2023 survey projects `r N$gap_all_comm$text` million people with low haemoglobin. Women make up most patients, and women of reproductive age and children under five account for `r N$prio_share$text` of patients. Three of every four weighted patients were recorded in hospital only, and about one patient in five had anaemia as the main diagnosis of a hospital claim. The verified amount for claims with the code in any position is `r N$cost_ratio$text` times the amount for claims with the code as the main diagnosis. The proportion of members served varies by segment and province and does not follow the prevalence measured in the community.
+
+## Results by hypothesis {#sec-disc-hypotheses}
+
+@tbl-hypotheses compares the five hypotheses in @sec-framework with the results. Each hypothesis is assessed as an association in the sample, with no test of cause.
+
+```{r}
+#| label: tbl-hypotheses
+#| tbl-cap: "Hypotheses, the pattern expected in claims, what the claims show and the reading"
+# Table of the five hypotheses with the observed figures of the Results. Reads the register of numbers (R/11_numbers.R); writes nothing.
+tab(data.frame(
+  Hypothesis = c("H1 Detection", "H2 Who", "H3 Pathway", "H4 Other disease", "H5 Access and need"),
+  `Expected in claims` = c(
+    "Claims record a small fraction of the measured anaemia, and anaemia is rarely the main diagnosis",
+    "Women, young children and older adults hold a larger share of the patients than of the members",
+    "Most patients are recorded in hospital, and primary care is a minor source of referral",
+    "Most claims with the code accompany another condition, and cost and deaths follow the other condition",
+    "The served proportion differs by segment and province and does not follow the measured prevalence"),
+  `What the claims show` = c(
+    paste0("One woman of reproductive age served for every ", N$gap_wra_ratio$text, " with a low haemoglobin; ", N$prim_share24$text, " of the patients of 2024 with the code as the main diagnosis"),
+    paste0("Index of women ", N$ri_fem$text, ", of ages 60 and older ", N$ri_60$text, ", of children under five ", N$ri_u5$text),
+    paste0(N$cov_hosp$text, " of the patients in hospital only; ", N$refr_pusk$text, " of the recorded referring facilities are health centres"),
+    paste0(N$cm_gi$text, " with a digestive disorder or bleeding; ", N$cost_ratio$text, " times the amount for the main diagnosis; case fatality ", N$cfr_sec$text, " against ", N$cfr_main$text),
+    paste0("Self-paying members ", N$icl$text, " times the subsidised members; rank correlation with the measured prevalence ", N$prov_cor$text)),
+  Reading = c("Supported", "Supported", "Supported, with the limit of the referral number", "Supported", "Supported"),
+  check.names = FALSE))
+```
+
+*Note.* The authors wrote the hypotheses after seeing earlier results from the same data. *Source:* this study.
+
+**H1 is supported, and the size of the gap is a ratio of two sources and not a rate of missed diagnoses.** The survey measures haemoglobin in every respondent, while the claims count only people who were tested, coded and served. Some measured anaemia may be mild, and the comparison does not show how many people with low haemoglobin needed treatment.
+
+**H3 is supported for the pathway and the referring facility, but the referral number is too incomplete for a firm statement.** In 2024, the primary-care referral number was missing in `r N$ref_empty24$text` of claims, and `r N$ref24_an$text` of claims with the code had a number. Primary care records anaemia for some members, as `r N$cov_fktp$text` of patients appear only in primary-care records.
+
+**H4 is supported by four patterns pointing in the same direction.** The comorbid conditions of the patients include recognised causes of anaemia [@kassebaum2014; @weiss2005], only three of the fifteen groups with the highest amount are groups of red blood cell disorders, the amount for claims with the code in any position is `r N$cost_ratio$text` times the amount for the main diagnosis, and case fatality is higher when anaemia is a secondary diagnosis. The finding fits the high share of anaemia among older people admitted to hospital in other countries. A systematic review of studies in developed countries found a weighted mean prevalence of `r N$gaskell_hosp$text` in hospital admissions of people aged 65 years and older [@gaskell2008].
+
+**H5 is supported for the membership segments and the provinces.** The self-paying and non-worker segments are served at more than twice the proportion of the subsidised segments. The pattern represents the inverse care law only if need is higher among subsidised members, and claims cannot establish whether need is higher [@hart1971]. The rank correlation between the provincial proportion served and prevalence measured in the survey is `r N$prov_cor$text`, so the served proportion does not show how the burden varies by province.
+
+## Comparison with other studies {#sec-disc-others}
+
+**The prevalence of anaemia measured in Indonesia in 2023 is lower than the global estimates for women and children, and the national burden is nevertheless large.** The survey gives `r N$ski_wra$text` for women of reproductive age and `r N$ski_u5$text` for children under five years, against global estimates of `r N$stev_women$text` for non-pregnant women aged 15 to 49 years and `r N$stev_child$text` for children aged 6 to 59 months in 2019 [@stevens2022]. Age limits, thresholds and adjustment differ by source, so the figures give only an order-of-magnitude comparison. The global aim of halving prevalence among women of reproductive age by 2030 extends the World Health Assembly's target for 2025 [@stevens2022]. In the harmonised files, measured prevalence in Indonesia fell from `r N$rk18_all$text` in 2018 to `r N$ski_all$text` in 2023. The 2023 survey report gives a fall in anaemia among pregnant women from `r N$ski_preg18$text` to `r N$ski_preg23$text` [@ski2023]. The files do not explain the fall.
+
+**The coding of anaemia in claims reflects the limited knowledge of the cause.** The group of unspecified anaemia, D64, accounts for `r N$d64_share$text` of weighted patients, and D64.9 accounts for `r N$fktp_d649$text` of primary-care contacts. A study of 17 populations in Indonesia found indicators of iron deficiency and thalassaemia among participants with anaemia and concluded that the causes are both nutritional and non-nutritional [@priliani2025]. Reviews describe persistent anaemia in Indonesia across all age groups and gaps in knowledge about the causes among adolescents [@lukito2020; @vanzutphen2021]. Claims cannot fill the gaps in knowledge about causes because claims carry no laboratory values.
+
+## Limitations {#sec-disc-limits}
+
+**Claims capture only diagnosed and served anaemia. The scope of the claims is the most important limit.** The number of patients is a lower bound of the burden, and the main-diagnosis series starts in 2017 because the field is empty before then. @tbl-assumptions describes other limits. The weights exceed the national total by `r N$w_excess$text`, the verified amount covers the whole claim, the package marker overstates transfusion, comorbid conditions come only from hospital claims, and the order of the segments is assumed. The rates by province, island and segment are cumulative proportions across years, so the paper omits comparisons with the annual rate. The paper reports no confidence intervals, and the sample is small for rare groups and provinces. Measured prevalence uses the 2011 thresholds [@who2011] without correction for pregnancy, altitude or smoking. The World Health Organization issued new cut-offs in 2024 [@who2024]. The authors wrote the hypotheses after seeing earlier results from the same data. The study used a single extract from the BPJS Kesehatan Sample Data, so repeating the extraction requires access to the sample. The study cleaned the extracted rows and produced the tables from the same rows.
+
+## Implications for JKN and programme monitoring {#sec-disc-implications}
+
+**Claims are a poor instrument to follow the control of anaemia and a useful instrument to follow where anaemia reaches hospital.** Monitoring anaemia control would require haemoglobin values from primary care and the community, records of iron and folic acid tablet dispensing and the cause of anaemia, but claims lack all three. Claims show growing hospital care for patients with the code. Claims also show that most of the verified amount follows other disease and that the group of unspecified anaemia dominates. Recording a main diagnosis in every claim, a referral number in every referred claim and a four-character diagnosis code in the main diagnosis field would make claims more informative. Comparing the proportion of members served by segment and province with measured prevalence would show where the served proportion departs from the burden. The paper provides no estimates of the effects of the proposed changes.

@@ -1,0 +1,1294 @@
+# Results {#sec-results}
+
+## RQ1: How many patients does JKN serve with a nutritional-anaemia diagnosis, and how has the number changed? {#sec-rq1}
+
+### The patients counted {#sec-rq1-cohort}
+
+**The cohort includes `r N$n_pat$text` patients, and three of every four weighted patients were recorded in hospital only.** Of the `r N$n_members$text` sample members, `r N$n_anyfkrtl$text` had at least one hospital claim, including `r N$n_hosp_pts$text` members with a hospital claim carrying code D50 or D64. A further `r N$n_fktp_only$text` patients had the code only in primary care, bringing the cohort to `r N$n_pat$text` patients and a weighted count of `r N$wt_pat$text` (@fig-cohort, @tbl-cohort). The claims recorded `r N$cov_hosp$text` of the weighted patients in hospital only, `r N$cov_fktp$text` in primary care only and `r N$cov_both$text` at both levels (@sec-rq4-pathway). Anaemia was the main diagnosis of a hospital claim for `r N$n_primary_pts$text` patients, `r N$prim_hosp_share$text` of the hospital patients; the count is a lower bound because the main-diagnosis field is empty in 2015 and 2016 and in part of 2017 and 2018.
+
+```{r}
+#| label: fig-cohort
+#| fig-cap: "**Most members of the sample have no anaemia code, and the patients with the code as the main diagnosis of a hospital claim are a small group.** Number of patients in each step from the members of the regular sample to the patients with the code D50 or D64. Unit: patients in the sample, not weighted. The step 'main diagnosis' counts patients with the code in the field FKL15A, which is filled from 2017. Companion: @tbl-cohort. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024."
+#| fig-height: 5
+# Figure: Cohort flow: from JKN members to nutritional-anaemia patients.
+# Reads A$cohort_flow; adds sheet A_cohort_flow to outputs/anemia_jkn_tables.xlsx.
+cf <- A$cohort_flow
+flow <- tibble::tibble(
+  tahap=factor(c("Member cohort\n(regular sample)","Has >=1 FKRTL\nclaim","Anaemia patients\n(D50/D64, any field)","Anaemia as primary\ndiagnosis (2017-2024)","FKTP anaemia\ncontacts"),
+    levels=c("Member cohort\n(regular sample)","Has >=1 FKRTL\nclaim","Anaemia patients\n(D50/D64, any field)","Anaemia as primary\ndiagnosis (2017-2024)","FKTP anaemia\ncontacts")),
+  n=c(cf$member_cohort, cf$any_fkrtl_claim, cf$an_dx_pts, cf$an_primary_pts, cf$fktp_an_pts))
+FLOW_LAB <- c("Member cohort\n(regular sample)"="Members of the\nregular sample","Has >=1 FKRTL\nclaim"="Members with a\nhospital claim","Anaemia patients\n(D50/D64, any field)"="Patients with\nD50 or D64","Anaemia as primary\ndiagnosis (2017-2024)"="Main diagnosis\n(2017-2024)","FKTP anaemia\ncontacts"="Primary-care\npatients")
+flowd <- flow |> mutate(tahap=factor(unname(FLOW_LAB[as.character(tahap)]), levels=unname(FLOW_LAB)))
+ggplot(flowd, aes(tahap, n, fill=tahap)) +
+  geom_col(width=.68) +
+  geom_text(aes(label=fmt(n)), vjust=-0.4, size=3.3, color=NAVY, fontface="bold") +
+  scale_fill_manual(values=COLS6[1:5], guide="none") +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), limits=c(0,max(flow$n)*1.12), expand=expansion(c(0,0))) +
+  labs(title="Cohort flow: from JKN members to nutritional-anaemia patients", subtitle="Unit: unique patients (raw regular sample) | stepwise selection",
+       x=NULL, y="Number of patients (raw sample)", caption=CAP) + th()
+addXL("A_cohort_flow", flow)
+```
+
+```{r}
+#| label: tbl-cohort
+#| tbl-cap: "Selection of the nutritional-anaemia cohort, from the members of the sample to the patients with the code. Unit: patients in the sample"
+# Table: Table A1. Nutritional-anaemia cohort selection flow (STROBE).
+# Reads the objects made in the previous chunk; writes nothing.
+flowd |> mutate(n=fmt(n), tahap=gsub("\n", " ", tahap)) |> rename(`Cohort step`=tahap, `Count (raw sample)`=n) |>
+  gt() |> gfmt() |> tab_header(title="Table A1. Nutritional-anaemia cohort selection flow (STROBE)") |>
+  tab_source_note("Anaemia as primary diagnosis = patients with D50/D64 in the main diagnosis field (FKL15A). That field is empty in all 2015-2016 claims and in part of 2017-2018 claims, so this step counts patients from 2017-2024 only.") |>
+  tab_source_note(CAP)
+```
+
+*Note.* The 'main diagnosis' step counts patients from 2017 to 2024. The main diagnosis field is empty in all hospital claims in 2015 and 2016 and in some claims in 2017 and 2018 (@tbl-fields). *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024.
+
+**Nutritional or unspecified anaemia, D64, accounts for `r N$d64_share$text` of the weighted patients, and iron-deficiency anaemia, D50, accounts for `r N$d50_share$text`.** The D50 group includes any patient with a claim carrying code D50. The iron-deficiency group is therefore the larger of the two possible readings, and the unspecified-anaemia group is the smaller (@fig-dxgroup, @tbl-dxgroup). Anaemia coding is broad. Among hospital claims with anaemia as the main diagnosis from 2017 to 2024, `r N$sub_d64$text` carry D64 and `r N$sub_d50$text` carry D50. The main diagnosis field holds three characters, so the claims cannot separate the types of anaemia (@tbl-subtype).
+
+```{r}
+#| label: fig-dxgroup
+#| fig-cap: "**More than four of every five weighted patients carry the code for nutritional or unspecified anaemia.** Weighted patients by diagnostic group, with the share of all patients. Unit: patients, weighted. Companion: @tbl-dxgroup. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 4.6
+# Figure: Patient composition by anaemia diagnostic group.
+# Reads A$strata_patient; adds sheet A_strata_group to outputs/anemia_jkn_tables.xlsx.
+sp <- A$strata_patient |> mutate(grp_en=factor(GRP_EN(grp), levels=GRP_EN(names(GRP_COLS))))
+ggplot(sp, aes(reorder(grp_en,weighted), weighted, fill=grp_en)) +
+  geom_col(width=.6) +
+  geom_text(aes(label=paste0(fmt(weighted/1e3)," k (",pct_w,"%)")), hjust=-0.05, size=3.2, color=NAVY) +
+  coord_flip() + scale_fill_manual(values=setNames(GRP_COLS, GRP_EN(names(GRP_COLS))), guide="none") +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.18))) +
+  labs(title="Patient composition by anaemia diagnostic group", subtitle="Unit: unique patients (PSTV15-weighted)",
+       x=NULL, y="Patients (weighted)", caption=CAP) + th()
+addXL("A_strata_group", sp)
+```
+
+```{r}
+#| label: tbl-dxgroup
+#| tbl-cap: "Patients by diagnostic group, D50 against D64. Unit: patients, weighted and in the sample"
+# Table: Table A2. Patients by diagnostic group (D50 vs D64).
+# Reads the objects made in the previous chunk; writes nothing.
+sp |> transmute(`Diagnostic group`=grp_en, `Patients (weighted)`=fmt(weighted), `Raw sample`=fmt(raw), `% `=pct_w) |>
+  gt() |> gfmt() |> tab_header(title="Table A2. Patients by diagnostic group (D50 vs D64)") |> tab_source_note(CAP)
+```
+
+*Note.* The lowest-ranked code across a patient's claims determines the group, with D50 before D64. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+```{r}
+#| label: tbl-subtype
+#| tbl-cap: "Anaemia subtypes of the main diagnosis of hospital claims, by code. Unit: claims, weighted and in the sample"
+# Table: Table A3. Anaemia subtypes by 4-character code (primary diagnosis).
+# Reads A$subtype_dist; adds sheet A_subtype to outputs/anemia_jkn_tables.xlsx.
+A$subtype_dist |> transmute(`ICD-10 subtype (code + name)`=relab(subtype, SUBTYPE_LAB), `Claims (weighted)`=fmt(wt), `Raw sample`=fmt(raw), `%`=pct) |>
+  gt() |> gfmt() |> tab_header(title="Table A3. Anaemia subtypes by 4-character code (primary diagnosis)") |>
+  tab_source_note("Subtypes from the 4-character FKL15A code; only claims with anaemia as the primary diagnosis. D64.9 (unspecified anaemia) dominates, a hallmark of non-specific anaemia coding.")
+addXL("A_subtype", A$subtype_dist)
+```
+
+*Note.* The table counts only hospital claims with code D50 or D64 in FKL15A from 2017 to 2024. The field holds the three-character code, so the table has two rows. The four-character codes appear in the list of secondary diagnoses and in the primary-care field (@sec-data-checks). *Source:* BPJS Kesehatan Sample Data, regular sample, 2017-2024.
+
+### Patients served each year {#sec-rq1-trend}
+
+**JKN served `r N$y24$text` weighted patients with the code in 2024, `r N$rate24$text` per 100,000 members. The count is `r N$y_fold$text` times the 2015 count, while the rate is `r N$rate_fold$text` times the 2015 rate.** The number rose from `r N$y15$text` in 2015 to `r N$y24$text` in 2024 (@fig-prevyear, @tbl-prevyear). The rate rose more slowly than the patient count because national membership grew from `r N$djsn15$text` million to `r N$djsn24$text` million over the same years. The rate was `r N$rate15$text` per 100,000 members in 2015.
+
+```{r}
+#| label: fig-prevyear
+#| fig-cap: "**The number of patients served rose from 2015 to 2019, fell in 2020 and 2021 and reached its highest level in 2024.** Weighted patients served with a nutritional-anaemia diagnosis in each year, by diagnostic group, with the total in thousands above each bar. Unit: patients per year, weighted. Companion: @tbl-prevyear. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 5
+# Figure: Patients served with a nutritional-anaemia diagnosis per year.
+# Reads A$prev_year, A$prev_year_total; adds sheet B_prev_year to outputs/anemia_jkn_tables.xlsx.
+py <- A$prev_year |> mutate(grp=factor(GRP_EN(as.character(grp)), levels=GRP_EN(names(GRP_COLS))))
+pyt <- A$prev_year_total
+ggplot(py, aes(yr, wt_pts, fill=grp)) +
+  geom_col(width=.7) +
+  geom_text(data=pyt, aes(yr, wt_pts, label=fmt(wt_pts/1e3)), vjust=-0.4, size=2.9, color=NAVY, inherit.aes=FALSE) +
+  scale_fill_manual(values=setNames(GRP_COLS, GRP_EN(names(GRP_COLS))), name=NULL) +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.1))) + yrx() +
+  labs(title="Patients served with a nutritional-anaemia diagnosis per year", subtitle="Unit: unique patients per year (weighted) | label = total patients (thousands)",
+       x="Year", y="Patients served (weighted)", caption=CAP) + th() + theme(legend.position="bottom")
+addXL("B_prev_year", py)
+```
+
+```{r}
+#| label: tbl-prevyear
+#| tbl-cap: "Patients served with a nutritional-anaemia diagnosis, by year. Unit: patients, weighted and in the sample"
+# Table: Table B1. Patients served for nutritional anaemia per year.
+# Reads the objects made in the previous chunk; writes nothing.
+pyt |> transmute(Year=yr, `Patients served (weighted)`=fmt(wt_pts), `Raw sample`=fmt(raw_pts)) |>
+  gt() |> gfmt() |> tab_header(title="Table B1. Patients served for nutritional anaemia per year") |> tab_source_note(CAP)
+```
+
+*Note.* Each patient counts once per year. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+**The rate fell from `r N$rate19$text` per 100,000 members in 2019 to `r N$rate20$text` in 2020 and `r N$rate21$text` in 2021. The rates in 2023 and 2024 then passed the 2019 level.** The fall coincides with the first years of the pandemic. Claims cannot distinguish fewer contacts from fewer claims filed. The rate was `r N$rate22$text` in 2022 and `r N$rate23$text` in 2023. Patients with code D50 numbered `r N$d50_y24$text` in 2024 and `r N$d50_y19$text` in 2019, so the recovery in the last two years includes both groups.
+
+**Anaemia as the main diagnosis of a hospital claim is a conservative floor, with `r N$prim24$text` patients in 2024, `r N$prim_share24$text` of the patients served in the year.** The count of patients with the code as the main diagnosis rose from `r N$prim17$text` in 2017 to `r N$prim24$text` in 2024, a factor of `r N$prim_fold$text` (@fig-primary, @tbl-primary). The series starts in 2017 because the main diagnosis field is empty in 2015 and 2016. The 2017 and 2018 figures are lower bounds because the main diagnosis field is empty in `r N$empty17$text` and `r N$empty18$text` of the claims. Appendix A.1 gives the series using the first filled diagnosis field instead of the main diagnosis field. The difference between patients served with the code in any position and patients served with the code as the main diagnosis is anaemia that accompanies another reason for care.
+
+```{r}
+#| label: fig-primary
+#| fig-cap: "**Fewer than one in four patients served in 2024 had anaemia as the main diagnosis of a hospital claim.** Weighted patients per year with the code D50 or D64 in the field of the main diagnosis. Unit: patients per year, weighted. The series starts in 2017. Companion: @tbl-primary. Source: BPJS Kesehatan Sample Data, regular sample, 2017-2024; weighted by PSTV15."
+#| fig-height: 5
+# Figure: Anaemia as a PRIMARY diagnosis per year (conservative floor).
+# Reads A$primary_year; adds sheet B_primary_year to outputs/anemia_jkn_tables.xlsx.
+pr <- A$primary_year
+ggplot(pr, aes(yr, wt_pts)) +
+  geom_area(fill=RED, alpha=.18) + geom_line(color=RED, linewidth=1.1) +
+  geom_point(color=RED, size=2.4) +
+  geom_text(aes(label=fmt(wt_pts/1e3)), vjust=-0.9, size=2.9, color=RED) +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), limits=c(0,NA), expand=expansion(c(0,.14))) + yrx() +
+  labs(title="Anaemia as a PRIMARY diagnosis per year (conservative floor)",
+       subtitle="Unit: unique patients/year with FKL15A = D50/D64 | far below community burden",
+       x="Year", y="Patients (weighted)", caption=CAP) + th()
+addXL("B_primary_year", pr)
+```
+
+```{r}
+#| label: tbl-primary
+#| tbl-cap: "Patients with anaemia as the main diagnosis of a hospital claim, by year. Unit: patients, weighted and in the sample"
+# Table: Table B2. Anaemia as a primary diagnosis per year.
+# Reads the objects made in the previous chunk; writes nothing.
+pr |> transmute(Year=yr, `Primary diagnosis (weighted)`=fmt(wt_pts), `Raw sample`=fmt(raw_pts)) |>
+  gt() |> gfmt() |> tab_header(title="Table B2. Anaemia as a primary diagnosis per year") |>
+  tab_source_note("Only claims with FKL15A (primary diagnosis) D50/D64. This is the most conservative representation of the anaemia burden handled by the system.")
+```
+
+*Note.* The count includes only claims with the code in FKL15A and gives the most conservative measure of anaemia as the main reason for hospital care. *Source:* BPJS Kesehatan Sample Data, regular sample, 2017-2024; weighted by PSTV15.
+
+### New patients and patients followed over time {#sec-rq1-new}
+
+**New patients are about four of every five patients served in a year, so most patients served in 2024 had no earlier claim with the code during the nine preceding years.** The weighted number of patients with a first claim was `r N$new16$text` in 2016 and `r N$new24$text` in 2024. New patients made up `r N$new_share24$text` of the patients served in 2024 (@fig-incidence, @tbl-incidence). The figure does not measure anaemia incidence because patients known before the sample window count as new at the first claim in the window, inflating the share of new patients in the early years.
+
+```{r}
+#| label: fig-incidence
+#| fig-cap: "**The number of new patients followed the number of patients served, with a fall in 2020 and 2021 and a rise in 2023 and 2024.** Weighted patients in the year of the first claim with the code, from 2016. Unit: patients per year, weighted. The year 2015 is left out because the first claim of that year cannot show whether the patient was already known. Companion: @tbl-incidence. Source: BPJS Kesehatan Sample Data, regular sample, 2016-2024; weighted by PSTV15."
+#| fig-height: 5
+# Figure: New anaemia patients per year (first contact).
+# Reads A$incidence; adds sheet B_incidence to outputs/anemia_jkn_tables.xlsx.
+inc <- A$incidence
+ggplot(inc, aes(yr, wt_new)) +
+  geom_col(fill=AMBER, width=.66) +
+  geom_text(aes(label=fmt(wt_new/1e3)), vjust=-0.4, size=2.9, color=NAVY) +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.12))) +
+  scale_x_continuous(breaks=2016:2024, labels=function(x) paste0("'",substr(x,3,4))) +
+  labs(title="New anaemia patients per year (first contact)", subtitle="Unit: unique patients in their first-contact year (weighted); from 2016 onward to avoid the prevalent pile-up",
+       x="Year", y="New patients (weighted)", caption=CAP) + th()
+addXL("B_incidence", inc)
+```
+
+```{r}
+#| label: tbl-incidence
+#| tbl-cap: "New patients with a nutritional-anaemia diagnosis, by year of the first claim. Unit: patients, weighted and in the sample"
+# Table: Table B3. Incidence of nutritional-anaemia patients (first contact).
+# Reads the objects made in the previous chunk; writes nothing.
+inc |> transmute(Year=yr, `New patients (weighted)`=fmt(wt_new), `Raw sample`=fmt(raw_new)) |>
+  gt() |> gfmt() |> tab_header(title="Table B3. Incidence of nutritional-anaemia patients (first contact)") |> tab_source_note(CAP)
+```
+
+*Note.* Patients are counted in the year of the first claim with the code in the sample. *Source:* BPJS Kesehatan Sample Data, regular sample, 2016-2024; weighted by PSTV15.
+
+**Patients seen at the start and end of the period appear in few of the intervening years, so recorded contacts are episodic.** The stable cohort comprises `r N$stable_n$text` patients in the sample with a claim in 2016 or earlier and another in 2023 or later. From 2017 to 2022, `r N$stable_mid_min$text` to `r N$stable_mid_max$text` patients in the cohort appeared in the sample each year, about `r N$stable_mid_share$text` of the cohort in an intervening year, compared with `r N$stable_16$text` patients in 2016 and `r N$stable_23$text` in 2023 (@fig-stable, @tbl-stable). The cohort is small and selected by design. The pattern describes claims, not the care patients received.
+
+```{r}
+#| label: fig-stable
+#| fig-cap: "**Patients with a claim at the start and at the end of the period have few claims in between.** Weighted patients of the stable cohort in each year. The stable cohort holds the patients with a claim in 2016 or earlier and a claim in 2023 or later. Unit: patients per year, weighted. Companion: @tbl-stable. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 4.8
+# Figure: Stable cohort: patients with a 2016 contact still active in 2023.
+# Reads A$stable_n, A$stable_prev; adds sheet B_stable to outputs/anemia_jkn_tables.xlsx.
+st <- A$stable_prev
+ggplot(st, aes(yr, wt_pts)) +
+  geom_line(color=TEAL, linewidth=1.1) + geom_point(color=TEAL, size=2.3) +
+  geom_text(aes(label=fmt(wt_pts/1e3)), vjust=-0.9, size=2.8, color=TEAL) +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), limits=c(0,NA), expand=expansion(c(0,.14))) + yrx() +
+  labs(title="Stable cohort: patients with a 2016 contact still active in 2023", subtitle=sprintf("Unit: unique patients/year; fixed cohort n=%s, correcting for the accumulation of new members", fmt(A$stable_n)),
+       x="Year", y="Patients served (weighted)", caption=CAP) + th()
+addXL("B_stable", st)
+```
+
+```{r}
+#| label: tbl-stable
+#| tbl-cap: "Patients of the stable cohort with a claim in each year. Unit: patients, weighted and in the sample"
+# Table: Table B4. Stable anaemia cohort per year.
+# Reads the objects made in the previous chunk; writes nothing.
+st |> transmute(Year=yr, `Patients (weighted)`=fmt(wt_pts), `Raw sample`=fmt(raw_pts)) |>
+  gt() |> gfmt() |> tab_header(title="Table B4. Stable anaemia cohort per year") |> tab_source_note(CAP)
+```
+
+*Note.* The cohort corrects for the accumulation of new members in the sample. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+## RQ2: Who are the patients? {#sec-rq2}
+
+### Characteristics against the members of JKN {#sec-rq2-profile}
+
+**Women, adults aged 50 years and older, children under five, self-paying members and non-workers are over-represented among the patients, and children aged 5 to 18 years and members in Maluku and Papua are under-represented.** Women account for `r N$fem_pat$text` of patients and `r N$fem_gen$text` of members, a representation index of `r N$ri_fem$text`, while men are under-represented (@tbl-participant, @fig-repr). Adults aged 60 years and older account for `r N$a60_pat$text` of patients against `r N$a60_gen$text` of members (index `r N$ri_60$text`), and children under five are `r N$u5_pat$text` against `r N$u5_gen$text` (index `r N$ri_u5$text`). Self-paying members (PBPU) are `r N$pbpu_pat$text` of the patients against `r N$pbpu_gen$text` of the members (index `r N$ri_pbpu$text`), and non-workers are `r N$bp_pat$text` against `r N$bp_gen$text` (index `r N$ri_bp$text`). Children aged 5 to 11 years have an index of `r N$ri_511$text`, adolescents aged 12 to 18 years an index of `r N$ri_1218$text` and members in Maluku and Papua an index of `r N$ri_mp$text`.
+
+```{r}
+#| label: tbl-participant
+#| tbl-cap: "Characteristics of the patients served in primary care, in hospital and in all, against the members of JKN. Unit: per cent of the column, weighted"
+# Table: Table 1. Characteristics of anaemia patients (FKTP / FKRTL / Overall) vs the general JKN population.
+# Reads A$table1, A$table1_n; adds sheet K_table1 to outputs/anemia_jkn_tables.xlsx.
+AGE_OLD <- c("Balita (<5)"="Under 5","Anak 5-11"="Children 5-11","Remaja 12-18"="Adolescents 12-18","WUS/Dewasa 19-49"="WRA/adults 19-49","50-59"="50-59",">=60"=">=60")
+LEVEL_ALL_LAB <- c(SEX_LAB, AGE_OLD, SEG_LAB1, WARD_LAB, GRP_LAB)
+LEVEL_DISP_LAB <- c(SEX_LAB, AGE_LAB_T1, SEG_LAB1, WARD_LAB, GRP_LAB, ISLAND_LAB)
+t1e <- A$table1 |> mutate(char = relab(char, CHAR_LAB), level = relab(level, LEVEL_ALL_LAB))
+t1d <- A$table1 |> mutate(char = relab(char, CHAR_LAB), level = relab(level, LEVEL_DISP_LAB))
+t1d |> mutate(across(c(FKTP,FKRTL,Overall,GeneralPop), ~ifelse(is.na(.x),"-",paste0(.x,"%")))) |>
+  rename(`Characteristic`=char, `Level`=level, `General population`=GeneralPop) |>
+  gt() |> gfmt() |> tab_header(title="Table 1. Characteristics of anaemia patients (FKTP / FKRTL / Overall) vs the general JKN population") |>
+  tab_source_note(sprintf("PSTV15-weighted. n general members (weighted) = %s. Note the dominance of women and the working-age group compared with the general population.",
+    fmt(A$table1_n$wt[A$table1_n$kolom=="GeneralPop"])))
+addXL("K_table1", t1e)
+```
+
+*Note.* Each characteristic sums to 100 per cent within each column. The weighted membership file of the sample represents `r N$w_members$text` million members. Patients served in primary care are younger and more often women than patients served in hospital, with women making up `r N$fktp_fem$text` of primary-care patients and patients aged 19 to 49 years making up `r N$fktp_a1949$text` against `r N$fkrtl_fem$text` and `r N$fkrtl_a1949$text` in hospital. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+```{r}
+#| label: fig-repr
+#| fig-cap: "**Women and older adults are over-represented among the patients, and children aged 5 to 18 years are under-represented.** Share of the group among the patients divided by the share of the group among the members, for sex and age. A value above 1 means that the group holds a larger share of the patients than of the members. Unit: ratio, with parity at 1 (dashed line). Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 5
+# Figure: Representation index of anaemia patients vs general population.
+# Reads A$repr_index; adds sheet K_repr_index to outputs/anemia_jkn_tables.xlsx.
+ri <- A$repr_index |> filter(char %in% c("Jenis Kelamin","Kelompok Usia")) |>
+  mutate(lab=paste0(relab(char, CHAR_LAB),": ",relab(level, c(SEX_LAB, AGE_LAB))))
+ggplot(ri, aes(reorder(lab,repr), repr, fill=repr>1)) +
+  geom_col(width=.66) + geom_hline(yintercept=1, linetype="dashed", color=GREY) +
+  geom_text(aes(label=repr), hjust=ifelse(ri$repr>1,-0.15,1.15), size=2.9, color=NAVY) +
+  coord_flip() + scale_fill_manual(values=c("TRUE"=RED,"FALSE"=BLUE), guide="none") +
+  scale_y_continuous(expand=expansion(c(.05,.16))) +
+  labs(title="Representation index of anaemia patients vs general population", subtitle="Unit: ratio %patients / %general population | >1 = over-represented (line = parity)",
+       x=NULL, y="Representation index", caption=CAP) + th()
+addXL("K_repr_index", A$repr_index)
+```
+
+### Age and sex {#sec-rq2-agesex}
+
+**Women aged 19 to 49 years are the largest group, with `r N$w1949$text` weighted patients, `r N$w_ratio$text` times the number of men of the same ages.** Among patients aged 50 years and older, the numbers of women and men are closer, with `r N$w60f$text` women and `r N$w60m$text` men aged 60 years and older (@fig-agesex, @tbl-agesex). Female patients aged 12 to 18 years outnumber male patients of the same ages by a factor of `r N$w1218_ratio$text`, while boys under five years outnumber girls under five years. The difference in favour of female patients begins at ages 12 to 18 years and is largest at ages 19 to 49 years.
+
+```{r}
+#| label: fig-agesex
+#| fig-cap: "**The patients are mostly women of reproductive age and adults aged 60 years and older.** Weighted patients by age group and sex, in thousands; men on the left and women on the right. Unit: patients, weighted. Companion: @tbl-agesex. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 5.2
+# Figure: Anaemia patient pyramid by age and sex.
+# Reads A$age_sex; adds sheet C_age_sex to outputs/anemia_jkn_tables.xlsx.
+ord <- c("Balita (<5)","Anak 5-11","Remaja 12-18","WUS/Dewasa 19-49","50-59",">=60")
+ord_en <- unname(AGE_LAB[ord])
+asx <- A$age_sex |> mutate(val=ifelse(sex_lab=="Laki-laki", -wt_pts, wt_pts),
+  age_en=factor(relab(age_kat, AGE_LAB), levels=ord_en), sex_en=SEX_EN(sex_lab))
+ggplot(asx, aes(age_en, val, fill=sex_en)) +
+  geom_col(width=.72) + coord_flip() +
+  scale_fill_manual(values=setNames(SEX_COLS, SEX_EN(names(SEX_COLS))), name=NULL) +
+  scale_y_continuous(labels=function(x) fmt(abs(x)/1e3)) +
+  labs(title="Anaemia patient pyramid by age and sex", subtitle="Unit: unique patients (weighted, thousands) | left male, right female",
+       x=NULL, y="Patients (thousands, weighted)", caption=CAP) + th()
+addXL("C_age_sex", A$age_sex)
+```
+
+```{r}
+#| label: tbl-agesex
+#| tbl-cap: "Patients by age group and sex. Unit: patients, weighted and in the sample"
+# Table: Table C1. Anaemia patients by age and sex.
+# Reads A$age_sex; writes nothing.
+A$age_sex |> mutate(age_en=factor(relab(age_kat, AGE_LAB),levels=ord_en), sex_en=SEX_EN(sex_lab)) |> arrange(age_en, sex_en) |>
+  transmute(`Age group`=age_en, `Sex`=sex_en, `Patients (weighted)`=fmt(wt_pts), `Raw sample`=fmt(raw_pts)) |>
+  gt() |> gfmt() |> tab_header(title="Table C1. Anaemia patients by age and sex") |> tab_source_note(CAP)
+```
+
+*Note.* Age is the patient's age in the year of the first claim with the code. The table excludes `r N$age_na$text` patients with no valid age or sex. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+### Women of reproductive age, young children and pregnancy {#sec-rq2-priority}
+
+**Women of reproductive age are `r N$wra_share$text` of the weighted patients, and children under five are `r N$u5_share$text`, so the two groups described as vulnerable to anaemia in Indonesia hold two of every five patients [@lukito2020].** The weighted counts are `r N$wra_wt$text` women aged 15 to 49 years and `r N$u5_wt$text` children under five (@fig-priority, @tbl-priority). The share of women of reproductive age among the patients served rose from `r N$wus15$text` in 2015 to `r N$wus17$text` in 2017, then fell to `r N$wus22$text` in 2022 and was `r N$wus24$text` in 2024 (@fig-wustrend, @tbl-wustrend). The number of women of reproductive age served continued to rise, from `r N$wusn17$text` in 2017 to `r N$wusn24$text` in 2024. The share fell because the other groups grew faster while the number of women continued to rise.
+
+```{r}
+#| label: fig-priority
+#| fig-cap: "**Two of every five patients are women of reproductive age or children under five.** Weighted patients in all, women of any age, women of reproductive age (15 to 49 years) and children under five, with the share of all patients. Unit: patients, weighted. Companion: @tbl-priority. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 4.6
+# Figure: National nutrition-agenda priority groups among anaemia patients.
+# Reads A$priority_groups; adds sheet C_priority to outputs/anemia_jkn_tables.xlsx.
+pg <- A$priority_groups
+pgd <- tibble::tibble(
+  grp=factor(c("All anaemia patients","Women (all ages)","Women of reproductive age 15-49","Children under 5"),
+    levels=c("All anaemia patients","Women (all ages)","Women of reproductive age 15-49","Children under 5")),
+  wt=c(pg$wt_total, pg$wt_female, pg$wt_wus, pg$wt_child))
+ggplot(pgd, aes(reorder(grp,wt), wt, fill=grp)) +
+  geom_col(width=.62) +
+  geom_text(aes(label=paste0(fmt(wt/1e3)," k (",round(100*wt/pg$wt_total),"%)")), hjust=-0.04, size=3.2, color=NAVY) +
+  coord_flip() + scale_fill_manual(values=c(NAVY,RED,AMBER,PURPLE), guide="none") +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.2))) +
+  labs(title="National nutrition-agenda priority groups among anaemia patients", subtitle="Unit: unique patients (weighted) | % of all anaemia patients",
+       x=NULL, y="Patients (weighted)", caption=CAP) + th()
+addXL("C_priority", pgd)
+```
+
+```{r}
+#| label: tbl-priority
+#| tbl-cap: "Patients who are women of reproductive age or children under five. Unit: patients, weighted, and per cent of all patients"
+# Table: Table C2. Nutrition priority groups among served anaemia patients.
+# Reads the objects made in the previous chunk; writes nothing.
+pgd |> transmute(`Priority group`=grp, `Patients (weighted)`=fmt(wt), `% of total`=round(100*wt/pg$wt_total,1)) |>
+  gt() |> gfmt() |> tab_header(title="Table C2. Nutrition priority groups among served anaemia patients") |>
+  tab_source_note("Women of reproductive age (WRA) = 15-49 years, the primary target of the iron-folic-acid supplementation (TTD) programme and the stunting agenda.")
+```
+
+*Note.* Women of reproductive age are women aged 15 to 49 years. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+```{r}
+#| label: fig-wustrend
+#| fig-cap: "**The share of women of reproductive age among the patients was lowest in 2022.** Weighted patients per year, all patients (grey) and women of reproductive age (red), with the share of women of reproductive age above each bar. Unit: patients per year, weighted. Companion: @tbl-wustrend. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 4.8
+# Figure: Share of women of reproductive age (15-49) among anaemia patients per year.
+# Reads A$wus_year; adds sheet C_wus_year to outputs/anemia_jkn_tables.xlsx.
+wy <- A$wus_year
+ggplot(wy, aes(yr)) +
+  geom_col(aes(y=wt_all), fill=GREY, width=.7, alpha=.45) +
+  geom_col(aes(y=wt_wus), fill=RED, width=.7) +
+  geom_text(aes(y=wt_wus, label=paste0(pct_wus,"%")), vjust=-0.4, size=2.8, color=RED) +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.12))) + yrx() +
+  labs(title="Share of women of reproductive age (15-49) among anaemia patients per year",
+       subtitle="Unit: unique patients/year (weighted) | red = WRA, grey = all anaemia patients | label = % WRA",
+       x="Year", y="Patients (weighted)", caption=CAP) + th()
+addXL("C_wus_year", wy)
+```
+
+```{r}
+#| label: tbl-wustrend
+#| tbl-cap: "Women of reproductive age among the patients served, by year. Unit: patients, weighted; share in per cent of the patients of the year (sample counts)"
+# Table: Table C3. Share of women of reproductive age per year.
+# Reads the objects made in the previous chunk; writes nothing.
+wy |> transmute(Year=yr, `WRA (weighted)`=fmt(wt_wus), `All patients (weighted)`=fmt(wt_all), `% WRA`=pct_wus) |>
+  gt() |> gfmt() |> tab_header(title="Table C3. Share of women of reproductive age per year") |> tab_source_note(CAP)
+```
+
+*Note.* The share uses the counts in the sample. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+**Anaemia is recorded together with a pregnancy or delivery code for `r N$preg_pts$text` patients of the sample, `r N$preg_share$text` of the cohort.** Patients with a claim carrying both codes had `r N$preg_claims$text` claims with a group O code (@tbl-preg). Severe anaemia in pregnancy is associated with a higher risk of maternal death [@daru2018]. The overlap recorded in hospital claims is a lower bound of anaemia in pregnancy because claims of pregnant women who are not admitted carry no diagnosis of anaemia.
+
+```{r}
+#| label: tbl-preg
+#| tbl-cap: "Anaemia recorded together with a pregnancy or delivery code. Unit: patients and claims in the sample"
+# Table: Table C4. Anaemia co-occurring with a pregnancy/delivery (O) code.
+# Reads A$preg_linked; adds sheet C_preg_linked to outputs/anemia_jkn_tables.xlsx.
+pl <- A$preg_linked
+data.frame(Indicator=c("Anaemia patients with a co-coded pregnancy/delivery code (O)","Related claims"),
+           Value=c(fmt(pl$n_pts), fmt(pl$n_claims))) |>
+  gt() |> gfmt() |> tab_header(title="Table C4. Anaemia co-occurring with a pregnancy/delivery (O) code") |>
+  tab_source_note("Anaemia in pregnancy (e.g. O99.0) is an important cause of maternal morbidity; this figure captures the anaemia-maternal overlap recorded in FKRTL.")
+addXL("C_preg_linked", data.frame(metric=c("n_pts","n_claims"), value=c(pl$n_pts, pl$n_claims)))
+```
+
+*Note.* Group O codes include O99.0 for anaemia complicating pregnancy and all other pregnancy and delivery codes in the diagnosis fields. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024.
+
+## RQ3: How wide is the gap between the anaemia measured in the community and the anaemia recorded in claims? {#sec-rq3}
+
+### Anaemia measured in the national survey {#sec-rq3-prevalence}
+
+**In the survey of 2023, `r N$ski_all$text` of the population had a haemoglobin below the threshold of the World Health Organization, and the prevalence was highest among children under five years, at `r N$ski_u5$text`.** Women aged 15 years and older had a prevalence of `r N$ski_f$text` and men of the same ages `r N$ski_m$text`. Women of reproductive age had a prevalence of `r N$ski_wra$text` and adolescents aged 12 to 18 years `r N$ski_adol$text` (@fig-gapgroups, @tbl-gapgroups). The survey measured haemoglobin in `r N$ski_n$text` persons, so the national prevalence rests on a large sample. The survey thresholds are given in @sec-data-sources.
+
+```{r}
+#| label: fig-gapgroups
+#| fig-cap: "**Anaemia measured by haemoglobin was most common among children under five years and among women.** Share of persons with a haemoglobin below the threshold of the World Health Organization for the age and sex, in the survey of 2023, by group. Unit: per cent of the population of the group, weighted. Companion: @tbl-gapgroups. Source: Indonesia Health Survey 2023, measured haemoglobin, harmonised microdata of the institute; weighted by the haemoglobin weight."
+#| fig-height: 5
+# Figure: Community anaemia prevalence (measured Hb, SKI 2023) by group.
+# Reads A$pt, RK$r2023; adds sheet D_community_prev to outputs/anemia_jkn_tables.xlsx.
+gg <- A$pt
+ski <- RK$r2023
+gapd <- tibble::tibble(
+  grp=factor(c("All ages","Men >=15","Women >=15","Women of reproductive age 15-49","Children under 5","Adolescents 12-18"),
+    levels=c("Children under 5","Adolescents 12-18","Women of reproductive age 15-49","Women >=15","Men >=15","All ages")),
+  prev=c(ski$prev_all,
+         ski$by_sex$prev[ski$by_sex$sex=="Laki-laki >=15"],
+         ski$by_sex$prev[ski$by_sex$sex=="Perempuan >=15"],
+         ski$wus$prev, ski$balita$prev, ski$remaja$prev))
+ggplot(gapd, aes(grp, prev, fill=grp)) +
+  geom_col(width=.66) +
+  geom_text(aes(label=paste0(round(prev,1),"%")), hjust=-0.06, size=3.3, color=NAVY, fontface="bold") +
+  coord_flip() + scale_fill_manual(values=c(PURPLE,ORANGE,RED,AMBER,BLUE,NAVY), guide="none") +
+  scale_y_continuous(labels=function(x) paste0(x,"%"), expand=expansion(c(0,.16))) +
+  labs(title="Community anaemia prevalence (measured Hb, SKI 2023) by group",
+       subtitle="Unit: % of population with Hb below the WHO threshold | biochemical gold standard",
+       x=NULL, y="Anaemia prevalence (%)", caption="Source: ARC AMALGAM harmonised SKI 2023 (measured haemoglobin, weight_hb)") + th()
+addXL("D_community_prev", gapd)
+```
+
+```{r}
+#| label: tbl-gapgroups
+#| tbl-cap: "Anaemia prevalence measured by haemoglobin in the community, by group, 2023. Unit: per cent of the population of the group, weighted"
+# Table: Table D1. Community anaemia prevalence (measured Hb, SKI 2023).
+# Reads the objects made in the previous chunk; writes nothing.
+gapd |> arrange(desc(prev)) |> transmute(`Group`=grp, `Measured-Hb anaemia prevalence (%)`=round(prev,1)) |>
+  gt() |> gfmt() |> tab_header(title="Table D1. Community anaemia prevalence (measured Hb, SKI 2023)") |>
+  tab_source_note("Children under 5 and women of reproductive age carry the highest anaemia burden, precisely the groups targeted by nutrition programmes.")
+```
+
+*Note.* Children under five years and women have the highest prevalence among the groups shown. Women aged 15 years and older and women of reproductive age are overlapping groups. *Source:* Indonesia Health Survey 2023, measured haemoglobin; weighted by the haemoglobin weight.
+
+### The gap between the community and the claims {#sec-rq3-gap}
+
+**For every woman of reproductive age served with the code in 2024, about `r N$gap_wra_ratio$text` women of the same ages had a haemoglobin below the threshold in the survey of 2023.** The survey projects `r N$gap_wra_comm$text` million women of reproductive age with low haemoglobin, while claims record `r N$gap_wra_served$text` women of the same ages served with the code in 2024 (@fig-gapfunnel, @tbl-gapfunnel). Across all ages, the survey projects `r N$gap_all_comm$text` million persons with low haemoglobin against `r N$y24$text` patients served in 2024, or one patient for every `r N$gap_all_ratio$text` persons. The ratio compares two counts from two sources with different definitions, years and populations. A measured value is not a diagnosis. The ratio shows that the number of patients in claims is a small part of the anaemia in the community, and the ratio does not give a rate of missed diagnoses.
+
+```{r}
+#| label: fig-gapfunnel
+#| fig-cap: "**The women of reproductive age served with the code in 2024 are a small part of the women with a low haemoglobin in the survey of 2023.** Persons in millions: women aged 15 to 49 years with a haemoglobin below the threshold (survey, national projection) and women of the same ages served with the code D50 or D64 in 2024 (claims, national projection). Unit: persons, in millions. Companion: @tbl-gapfunnel. Source: Indonesia Health Survey 2023 (measured haemoglobin) and BPJS Kesehatan Sample Data, regular sample, 2024."
+#| fig-height: 5
+## community anaemic WUS (national projection) vs JKN-served-as-anaemia WUS (2024)
+wus_comm_cases <- ski$wus$cases
+wus_served24 <- A$wus_year$wt_wus[A$wus_year$yr==2024]
+balita_comm_cases <- ski$balita$cases
+funnel <- tibble::tibble(
+  tahap=factor(c("Anaemic WRA in the community\n(measured Hb, national projection)","WRA served with an anaemia diagnosis\nin JKN (2024)"),
+    levels=c("Anaemic WRA in the community\n(measured Hb, national projection)","WRA served with an anaemia diagnosis\nin JKN (2024)")),
+  n=c(wus_comm_cases, wus_served24))
+ggplot(funnel, aes(tahap, n, fill=tahap)) +
+  geom_col(width=.5) +
+  geom_text(aes(label=fmt(n/1e6)), vjust=-0.4, size=3.4, color=NAVY, fontface="bold") +
+  scale_fill_manual(values=c(RED, TEAL), guide="none") +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.14))) +
+  labs(title="Anaemia detection gap in women of reproductive age: community vs served as a JKN diagnosis",
+       subtitle="Unit: persons (national projection, millions) | community from measured Hb SKI 2023; JKN from 2024 claims",
+       x=NULL, y="Persons (national projection)", caption="Source: SKI 2023 (measured Hb) + BPJS Sample Data 2024") + th()
+addXL("D_gap_funnel", funnel)
+```
+
+```{r}
+#| label: tbl-gapfunnel
+#| tbl-cap: "Community anaemia burden in women of reproductive age and children under five, 2023. Unit: per cent of the group and persons in the national projection"
+# Table: Table D2. Community anaemia burden in priority groups (national projection).
+# Reads the objects made in the previous chunk; writes nothing.
+data.frame(
+  Group=c("Women of reproductive age 15-49","Children under 5"),
+  `Measured-Hb prevalence (%)`=c(round(ski$wus$prev,1), round(ski$balita$prev,1)),
+  `Estimated community cases (national projection)`=c(fmt(wus_comm_cases), fmt(balita_comm_cases)),
+  check.names=FALSE) |>
+  gt() |> gfmt() |> tab_header(title="Table D2. Community anaemia burden in priority groups (national projection)") |>
+  tab_source_note("Compare with the hundreds of thousands served as an anaemia diagnosis in JKN: most community anaemia is never recorded as an anaemia diagnosis in claims.")
+```
+
+*Note.* The community count projects the weighted number of persons below the threshold in the survey of 2023 to the national population. *Source:* Indonesia Health Survey 2023 (measured haemoglobin).
+
+### Change between 2018 and 2023 and by area {#sec-rq3-trend}
+
+**The prevalence of anaemia measured by haemoglobin was `r N$rk18_all$text` in 2018 and `r N$ski_all$text` in 2023, a fall of `r N$rk_fall$text` percentage points, and the prevalence differs little between urban and rural areas.** The institute harmonised the surveys. The comparison between years is descriptive because no test assessed the difference (@fig-gaptrend). In 2023, prevalence was `r N$urb_u$text` in urban areas and `r N$urb_r$text` in rural areas (@tbl-gapurban), so anaemia is not confined to lagging regions.
+
+```{r}
+#| label: fig-gaptrend
+#| fig-cap: "**The prevalence of anaemia measured by haemoglobin was lower in 2023 than in 2018.** Share of persons of all ages with a haemoglobin below the threshold, in the surveys of 2018 and 2023. Unit: per cent of the population, weighted. Source: Basic Health Research 2018 and Indonesia Health Survey 2023, measured haemoglobin, harmonised microdata of the institute."
+#| fig-height: 4.6
+# Figure: Community anaemia prevalence (measured Hb): 2018 vs 2023.
+# Reads RK$r2018, RK$r2023; adds sheet D_comm_trend to outputs/anemia_jkn_tables.xlsx.
+trd <- tibble::tibble(year=c(2018,2023),
+  prev=c(if(!is.null(RK$r2018)) RK$r2018$prev_all else NA, RK$r2023$prev_all))
+trd <- trd |> filter(!is.na(prev))
+ggplot(trd, aes(factor(year), prev, fill=factor(year))) +
+  geom_col(width=.5) +
+  geom_text(aes(label=paste0(round(prev,1),"%")), vjust=-0.4, size=3.4, color=NAVY, fontface="bold") +
+  scale_fill_manual(values=c(GREY, RED), guide="none") +
+  scale_y_continuous(labels=function(x) paste0(x,"%"), expand=expansion(c(0,.14))) +
+  labs(title="Community anaemia prevalence (measured Hb): 2018 vs 2023",
+       subtitle="Unit: % of population with Hb below the WHO threshold (all ages)",
+       x=NULL, y="Prevalence (%)", caption="Source: ARC AMALGAM harmonised Riskesdas 2018 + SKI 2023 (measured Hb)") + th()
+addXL("D_comm_trend", trd)
+```
+
+```{r}
+#| label: tbl-gapurban
+#| tbl-cap: "Anaemia prevalence measured by haemoglobin, by urban and rural area, 2023. Unit: per cent of the population, weighted, and persons in the sample"
+# Table: Table D3. Community anaemia prevalence by urban/rural (SKI 2023).
+# Reads RK$r2023; adds sheet D_urban to outputs/anemia_jkn_tables.xlsx.
+RK$r2023$urb |> mutate(urb_en=relab(urb, c("Perkotaan"="Urban","Perdesaan"="Rural"))) |>
+  transmute(`Area`=urb_en, `Measured-Hb anaemia prevalence (%)`=round(prev,1), `Sample (n)`=fmt(n_raw)) |>
+  gt() |> gfmt() |> tab_header(title="Table D3. Community anaemia prevalence by urban/rural (SKI 2023)") |>
+  tab_source_note("Anaemia is a problem distributed evenly across urban and rural areas, not solely an issue of lagging regions.")
+addXL("D_urban", RK$r2023$urb)
+```
+
+*Note.* Prevalence is similar in urban and rural areas. *Source:* Indonesia Health Survey 2023, measured haemoglobin; weighted by the haemoglobin weight.
+
+### Provinces with the highest prevalence {#sec-rq3-provinces}
+
+**The three provinces with the highest prevalence were in Papua, at `r N$prov1_p$text` in `r N$prov1_n$text`, `r N$prov2_p$text` in `r N$prov2_n$text` and `r N$prov3_p$text` in `r N$prov3_n$text`.** The next provinces were `r N$prov4_n$text` (`r N$prov4_p$text`), `r N$prov5_n$text` (`r N$prov5_p$text`) and `r N$prov6_n$text` (`r N$prov6_p$text`) (@fig-gapprov, @tbl-gapprov). Provincial estimates rest on small samples in some provinces, from `r N$prov1_nraw$text` persons in the province with the highest prevalence, so the estimates are read as an order and not as a precise ranking. The analysis excludes provinces with fewer than 80 respondents.
+
+```{r}
+#| label: fig-gapprov
+#| fig-cap: "**The provinces of Papua and Aceh, Nusa Tenggara Barat and Maluku had the highest prevalence of anaemia measured by haemoglobin.** Fifteen provinces with the highest share of persons with a haemoglobin below the threshold, in the survey of 2023. Unit: per cent of the population of the province, weighted. Companion: @tbl-gapprov. Source: Indonesia Health Survey 2023, measured haemoglobin, harmonised microdata of the institute."
+#| fig-height: 6
+# Figure: 15 provinces with the highest community anaemia prevalence (measured Hb, SKI 2023).
+# Reads RK$r2023; adds sheet D_prov_prev to outputs/anemia_jkn_tables.xlsx.
+gp <- RK$r2023$prov |> slice_head(n=15)
+ggplot(gp, aes(reorder(prov, prev), prev, fill=prev)) +
+  geom_col(width=.74) +
+  geom_text(aes(label=paste0(round(prev,1),"%")), hjust=-0.08, size=2.9, color=NAVY) +
+  coord_flip() + scale_fill_viridis_c(option="plasma", guide="none", end=.9) +
+  scale_y_continuous(labels=function(x) paste0(x,"%"), expand=expansion(c(0,.12))) +
+  labs(title="15 provinces with the highest community anaemia prevalence (measured Hb, SKI 2023)",
+       subtitle="Unit: % of population with Hb below the WHO threshold", x=NULL, y="Anaemia prevalence (%)",
+       caption="Source: ARC AMALGAM harmonised SKI 2023 (measured Hb)") + th()
+addXL("D_prov_prev", RK$r2023$prov)
+```
+
+```{r}
+#| label: tbl-gapprov
+#| tbl-cap: "Provinces with the highest prevalence of anaemia measured by haemoglobin, 2023. Unit: per cent of the population, weighted, and persons in the sample"
+# Table: Table D4. Provinces with the highest community anaemia prevalence (SKI 2023).
+# Reads RK$r2023; writes nothing.
+RK$r2023$prov |> slice_head(n=15) |> transmute(Province=prov, `Prevalence (%)`=round(prev,1), `Sample (n)`=fmt(n_raw)) |>
+  gt() |> gfmt() |> tab_header(title="Table D4. Provinces with the highest community anaemia prevalence (SKI 2023)") |> tab_source_note(CAP)
+```
+
+*Note.* The table excludes provinces with fewer than 80 respondents with measured haemoglobin. *Source:* BPJS Kesehatan Sample Data and Indonesia Health Survey 2023.
+
+## RQ4: Where is the anaemia recorded, in primary care or in hospital, and after which referral? {#sec-rq4}
+
+### Primary-care contacts {#sec-rq4-fktp}
+
+**Primary care recorded `r N$fktp24$text` weighted contacts with the code in 2024, one in `r N$fktp_oneIn$text` of the contacts recorded at any level, and the number is close to the number of 2017.** Contacts rose from `r N$fktp15$text` in 2015 to `r N$fktp17$text` in 2017, fell to `r N$fktp21$text` in 2021 and returned to `r N$fktp24$text` in 2024 (@fig-fktpyear, @tbl-fktpyear). Primary-care facilities are paid by capitation, so a coded diagnosis adds no payment [@fatimah2025], and recorded contacts are a lower bound of the anaemia seen in primary care.
+
+```{r}
+#| label: fig-fktpyear
+#| fig-cap: "**Primary-care contacts with the code were about the same in 2024 as in 2017, while hospital claims grew.** Weighted primary-care contacts with the code D50 or D64 in each year. Unit: contacts per year, weighted. Companion: @tbl-fktpyear. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 4.8
+# Figure: FKTP contacts with an anaemia diagnosis per year.
+# Reads A$fktp_year; adds sheet E_fktp_year to outputs/anemia_jkn_tables.xlsx.
+fy <- A$fktp_year
+ggplot(fy, aes(yr, wt)) + geom_col(fill=TEAL, width=.66) +
+  geom_text(aes(label=fmt(wt/1e3)), vjust=-0.4, size=2.8, color=NAVY) +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.12))) + yrx() +
+  labs(title="FKTP contacts with an anaemia diagnosis per year", subtitle="Unit: FKTP visits (weighted) | FKP15 D50/D64",
+       x="Year", y="FKTP visits (weighted)", caption=CAP) + th()
+addXL("E_fktp_year", fy)
+```
+
+```{r}
+#| label: tbl-fktpyear
+#| tbl-cap: "Primary-care contacts with a nutritional-anaemia diagnosis, by year. Unit: contacts, weighted and in the sample"
+# Table: Table E1. FKTP anaemia contacts per year.
+# Reads the objects made in the previous chunk; writes nothing.
+fy |> transmute(Year=yr, `FKTP visits (weighted)`=fmt(wt), `Raw sample`=fmt(raw)) |>
+  gt() |> gfmt() |> tab_header(title="Table E1. FKTP anaemia contacts per year") |> tab_source_note(CAP)
+```
+
+*Note.* One patient may have several contacts in a year. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+### The pathway of the patients {#sec-rq4-pathway}
+
+**Hospital only is the pathway of `r N$cov_hosp$text` of the weighted patients, and only `r N$cov_both$text` were recorded at both levels.** Claims recorded `r N$cov_fktp$text` of the patients in primary care only (@fig-coverage, @tbl-coverage). The claims cannot show whether patients recorded only in hospital were tested in primary care without a coded diagnosis, and anaemia appears in the claims mainly through a hospital episode.
+
+```{r}
+#| label: fig-coverage
+#| fig-cap: "**Three of every four patients were recorded in hospital only.** Weighted patients by pathway: hospital only, primary care only, and both levels. Unit: patients, weighted. Companion: @tbl-coverage. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 4.4
+# Figure: Distribution of anaemia patients by service pathway.
+# Reads A$coverage; adds sheet E_coverage to outputs/anemia_jkn_tables.xlsx.
+PATH_OLD <- c("FKTP saja"="FKTP only","FKRTL saja"="FKRTL only","FKTP & FKRTL"="FKTP & FKRTL","FKTP dan FKRTL"="FKTP & FKRTL","Keduanya"="Both")
+cv <- A$coverage |> mutate(grpc_en=relab(grpc, PATH_OLD))
+cvd <- A$coverage |> mutate(grpc_en=relab(grpc, PATH_LAB))
+ggplot(cvd, aes(reorder(grpc_en,wt), wt, fill=grpc_en)) + geom_col(width=.6) +
+  geom_text(aes(label=paste0(fmt(wt/1e3)," k (",pct,"%)")), hjust=-0.05, size=3.1, color=NAVY) +
+  coord_flip() + scale_fill_manual(values=COLS6, guide="none") +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.2))) +
+  labs(title="Distribution of anaemia patients by service pathway", subtitle="Unit: unique patients (weighted)",
+       x=NULL, y="Patients (weighted)", caption=CAP) + th()
+addXL("E_coverage", cv)
+```
+
+```{r}
+#| label: tbl-coverage
+#| tbl-cap: "Pathway of the patients, by level of care. Unit: patients, weighted and in the sample"
+# Table: Table E2. Service-pathway coverage of anaemia patients.
+# Reads the objects made in the previous chunk; writes nothing.
+cvd |> transmute(`Service pathway`=grpc_en, `Patients (weighted)`=fmt(wt), `Raw sample`=fmt(raw), `%`=pct) |>
+  gt() |> gfmt() |> tab_header(title="Table E2. Service-pathway coverage of anaemia patients") |>
+  tab_source_note("Anaemia appearing almost exclusively in FKRTL signals weak early detection in FKTP, with anaemia only captured during a hospital episode.")
+```
+
+*Note.* Patients recorded at both levels are counted once, in the group for both levels. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+**Hospital contacts with the code grew from `r N$util15$text` in 2015 to `r N$util24$text` in 2024, and outpatient contacts grew faster than admissions.** Admissions rose by a factor of `r N$inp_fold$text` and outpatient claims by a factor of `r N$out_fold$text`, so outpatient claims were `r N$out_share24$text` of the hospital claims in 2024 against `r N$out_share15$text` in 2015 (@fig-util, @tbl-util).
+
+```{r}
+#| label: fig-util
+#| fig-cap: "**Hospital outpatient claims grew faster than admissions and primary-care contacts.** Weighted contacts with the code D50 or D64 by level of care and year. Unit: contacts or claims per year, weighted. Companion: @tbl-util. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 5
+# Figure: Anaemia utilisation volume by level of care per year.
+# Reads A$util_year; adds sheet F_util_year to outputs/anemia_jkn_tables.xlsx.
+uy <- A$util_year |> mutate(level_en=relab(level, LVL_LAB))
+ggplot(uy, aes(yr, wt_visits, color=level_en)) +
+  geom_line(linewidth=1) + geom_point(size=2) +
+  scale_color_manual(values=setNames(LVL_COLS, LVL_EN(names(LVL_COLS))), name=NULL) +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), limits=c(0,NA)) + yrx() +
+  labs(title="Anaemia utilisation volume by level of care per year", subtitle="Unit: visits/claims (weighted)",
+       x="Year", y="Visits (weighted)", caption=CAP) + th()
+addXL("F_util_year", uy)
+```
+
+```{r}
+#| label: tbl-util
+#| tbl-cap: "Contacts with a nutritional-anaemia diagnosis by level of care and year. Unit: contacts or claims, weighted and in the sample"
+# Table: Table F1. Utilisation by level of care and year.
+# Reads the objects made in the previous chunk; writes nothing.
+uy |> select(yr, level_en, wt_visits, raw_visits) |> arrange(yr, level_en) |>
+  transmute(Year=yr, `Level of care`=level_en, `Visits (weighted)`=fmt(wt_visits), `Raw sample`=fmt(raw_visits)) |>
+  gt() |> gfmt() |> tab_header(title="Table F1. Utilisation by level of care and year") |> tab_source_note(CAP)
+```
+
+*Note.* Each level has a separate claims count. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+### Referral to hospital {#sec-rq4-referral}
+
+**Among all hospital claims of the cohort patients, the share with a referral number from primary care was `r N$ref18$text` in 2018, `r N$ref20$text` in 2020 and `r N$ref24$text` in 2024. The share is a lower bound because the number is empty in many claims.** The referral number was missing in 2015 and 2016 and in nearly all claims in 2017 (@tbl-fields), so the share cannot be interpreted before 2018 (@fig-referral). The figure covers all hospital claims of the cohort patients, not only claims with the code. Among claims with the code, the share was `r N$ref24_an$text` in 2024 (Appendix A.1).
+
+```{r}
+#| label: fig-referral
+#| fig-cap: "**The share of hospital claims with a recorded referral number from primary care rose to 2020 and then fell.** Per cent of the hospital claims of the cohort patients with a referral number, by year. Unit: per cent of claims. The share is not readable for 2015 to 2017, when the number was not recorded. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024."
+#| fig-height: 4.6
+# Figure: Percentage of FKRTL anaemia claims arriving via FKTP referral.
+# Reads A$referral_rate_year; adds sheet G_referral_rate to outputs/anemia_jkn_tables.xlsx.
+rr <- A$referral_rate_year
+ggplot(rr, aes(yr, pct_via_fktp)) +
+  geom_line(color=BLUE, linewidth=1.1) + geom_point(color=BLUE, size=2.3) +
+  geom_text(aes(label=paste0(pct_via_fktp,"%")), vjust=-0.9, size=2.8, color=BLUE) +
+  scale_y_continuous(labels=function(x) paste0(x,"%"), limits=c(0,NA), expand=expansion(c(0,.16))) + yrx() +
+  labs(title="Percentage of FKRTL anaemia claims arriving via FKTP referral", subtitle="Unit: % of FKRTL claims with FKTP referral number",
+       x="Year", y="% via FKTP referral", caption=CAP) + th()
+addXL("G_referral_rate", rr)
+```
+
+**Among the inpatient claims of cohort patients that record the referring facility, `r N$refr_hosp$text` came from another hospital and `r N$refr_pusk$text` from a community health centre (Puskesmas).** Primary clinics accounted for `r N$refr_clin$text` and general practitioners for `r N$refr_gp$text` (@tbl-referrer). Primary care is therefore a minor source of recorded hospital referrals for cohort patients, as H3 expects, while other hospitals are the main source.
+
+```{r}
+#| label: tbl-referrer
+#| tbl-cap: "Type of the referring facility of inpatient claims of the cohort patients. Unit: claims in the sample, and per cent"
+# Table: Table G1. Type of referring facility (inpatient).
+# Reads A$referrer_type; adds sheet G_referrer to outputs/anemia_jkn_tables.xlsx.
+A$referrer_type |> mutate(perujuk=relab(perujuk, REFERRER_LAB)) |> slice_head(n=8) |> transmute(`Referrer type`=perujuk, `Claims (sample)`=fmt(raw), `%`=pct) |>
+  gt() |> gfmt() |> tab_header(title="Table G1. Type of referring facility (inpatient)") |> tab_source_note(CAP)
+addXL("G_referrer", A$referrer_type)
+```
+
+*Note.* The table shows the first eight facility types across all inpatient claims of cohort patients with a recorded referring facility. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024.
+
+**Most referred admissions stay in the district of the referring facility: `r N$geo_same$text` of the inpatient claims of the cohort patients with a recorded origin, against `r N$geo_cross$text` that cross a district boundary within a province and `r N$geo_prov$text` that cross a province boundary.** The registered facility is in the member's province of residence for `r N$mf_prov$text` of the member records and in the district of residence for `r N$mf_kab$text` (@fig-referralgeo, @tbl-mfgeo).
+
+```{r}
+#| label: fig-referralgeo
+#| fig-cap: "**More than nine of every ten referred admissions stayed in the district of the referring facility.** Inpatient claims of the cohort patients with a recorded origin, by the geography of the referral. Unit: claims in the sample, with the per cent of the claims. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024."
+#| fig-height: 4.2
+# Figure: Referral geography of inpatient anaemia.
+# Reads A$referral_geo; adds sheet G_referral_geo to outputs/anemia_jkn_tables.xlsx.
+rg <- A$referral_geo
+rgd <- tibble::tibble(jenis=factor(c("Dalam kab/kota","Lintas kab/kota (1 prov)","Lintas provinsi"),
+    levels=c("Dalam kab/kota","Lintas kab/kota (1 prov)","Lintas provinsi")),
+  n=c(rg$same_kab, rg$cross_kab, rg$cross_prov)) |> mutate(pct=round(100*n/sum(n),1))
+rgd_d <- rgd |> mutate(jenis=factor(relab(as.character(jenis), GEO_LAB), levels=unname(GEO_LAB)))
+ggplot(rgd_d, aes(reorder(jenis,n), n, fill=jenis)) + geom_col(width=.6) +
+  geom_text(aes(label=paste0(pct,"%")), hjust=-0.1, size=3.2, color=NAVY) +
+  coord_flip() + scale_fill_manual(values=c(TEAL,AMBER,RED), guide="none") +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.18))) +
+  labs(title="Referral geography of inpatient anaemia", subtitle="Unit: inpatient claims with referral origin data",
+       x=NULL, y="Claims (sample)", caption=CAP) + th()
+addXL("G_referral_geo", rgd)
+```
+
+```{r}
+#| label: tbl-mfgeo
+#| tbl-cap: "Geographic match between the member and the registered primary-care facility. Unit: per cent of member records"
+# Table: Table G2. Member-facility geographic match.
+# Reads A$mf_geo; writes nothing.
+mg <- A$mf_geo
+data.frame(Indicator=c("Members with facility in same province","Members with facility in same district"),
+           `Percent`=c(paste0(mg$same_prov,"%"), paste0(mg$same_kab,"%")), check.names=FALSE) |>
+  gt() |> gfmt() |> tab_header(title="Table G2. Member-facility geographic match") |> tab_source_note(CAP)
+```
+
+*Note.* The member records are the membership file rows for cohort patients. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024.
+
+## RQ5: What hospital care do the patients receive, how severe is the anaemia that reaches hospital, and how many patients die? {#sec-rq5}
+
+### Setting and ownership of the hospital claims {#sec-rq5-setting}
+
+**Inpatient claims are `r N$set_inp$text` of the weighted hospital claims with the code and outpatient claims are `r N$set_out$text`, and public hospitals hold `r N$own_pub$text` of the claims against `r N$own_priv$text` for private hospitals.** The sample contains `r N$n_fkrtl_claims$text` claims with the code, including `r N$n_inp_claims$text` admissions (@fig-setting, @tbl-setting). The setting applies to each claim, and one patient may have both kinds of claims.
+
+```{r}
+#| label: fig-setting
+#| fig-cap: "**Admissions are the largest share of the hospital claims with the code, and public hospitals hold more than half of the claims.** Weighted hospital claims with the code D50 or D64, by care setting (top panel) and by ownership of the hospital (bottom panel). Unit: claims, weighted, in thousands. Companion: @tbl-setting. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 4.4
+# Figure: Care setting and facility ownership for anaemia claims.
+# Reads A$ownership, A$setting_split; adds sheet F_setting, F_ownership to outputs/anemia_jkn_tables.xlsx.
+ss <- A$setting_split |> mutate(grp="Setting", lab=relab(setting, SET_LAB))
+ow <- A$ownership |> mutate(grp="Ownership", lab=ifelse(owner == "Swasta", "Private and other", relab(owner, OWN_LAB)))
+comb <- bind_rows(ss |> select(grp,lab,wt), ow |> select(grp,lab,wt))
+ggplot(comb, aes(reorder(lab,wt), wt, fill=grp)) + geom_col(width=.62) +
+  geom_text(aes(label=fmt(wt/1e3)), hjust=-0.06, size=3, color=NAVY) +
+  coord_flip() + facet_wrap(~grp, scales="free_y", ncol=1) +
+  scale_fill_manual(values=c(Setting=BLUE, Ownership=TEAL), guide="none") +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.18))) +
+  labs(title="Care setting and facility ownership for anaemia claims", subtitle="Unit: FKRTL claims (weighted, thousands)",
+       x=NULL, y="Claims (weighted)", caption=CAP) + th()
+addXL("F_setting", A$setting_split); addXL("F_ownership", A$ownership)
+```
+
+```{r}
+#| label: tbl-setting
+#| tbl-cap: "Care setting and ownership of the hospital claims with a nutritional-anaemia diagnosis. Unit: claims, weighted and in the sample"
+# Table: Table F2. Care setting and facility ownership.
+# Reads A$ownership, A$setting_split; writes nothing.
+bind_rows(
+  A$setting_split |> transmute(Category="Setting", Level=relab(setting, SET_LAB), `Claims (weighted)`=fmt(wt), `Sample`=fmt(raw)),
+  A$ownership |> transmute(Category="Ownership", Level=ifelse(owner == "Swasta", "Private and other", relab(owner, OWN_LAB)), `Claims (weighted)`=fmt(wt), `Sample`=fmt(raw))) |>
+  gt() |> gfmt() |> tab_header(title="Table F2. Care setting and facility ownership") |> tab_source_note(CAP)
+```
+
+*Note.* The ownership field classifies hospitals of the government and other public owners as public, and hospitals with the private ownership code as private. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+### Length of stay and emergency entry {#sec-rq5-stay}
+
+**An admission lasted a median of `r N$los_med$text` days, with a middle half of `r N$los_q1$text` to `r N$los_q3$text` days, and the mean stay was `r N$los_mean_d64$text` days for the group D64 and `r N$los_mean_d50$text` days for the group D50.** Length of stay is nearly the same in the two groups, so the type of anaemia coded does not separate short from long admissions (@fig-los, @tbl-los). Admissions with a valid stay number `r N$los_n$text` in the sample.
+
+```{r}
+#| label: fig-los
+#| fig-cap: "**The median stay was the same in both diagnostic groups.** Median length of stay of inpatient episodes (bars) with the lower and upper quartile (lines), by diagnostic group. Unit: days per inpatient episode. Companion: @tbl-los. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024."
+#| fig-height: 4.6
+# Figure: Median length of inpatient stay (LOS) by diagnostic group.
+# Reads A$los; adds sheet F_los to outputs/anemia_jkn_tables.xlsx.
+los <- A$los |> filter(!is.na(median_los)) |> mutate(grp_en=relab(grp, GRP_LAB))
+ggplot(los, aes(reorder(grp_en,median_los), median_los, fill=grp_en)) +
+  geom_col(width=.55) +
+  geom_errorbar(aes(ymin=q1, ymax=q3), width=.2, color=NAVY) +
+  geom_text(aes(label=paste0(median_los," d")), hjust=-0.5, size=3, color=NAVY) +
+  coord_flip() + scale_fill_manual(values=setNames(GRP_COLS, GRP_EN(names(GRP_COLS))), guide="none") +
+  scale_y_continuous(expand=expansion(c(0,.22))) +
+  labs(title="Median length of inpatient stay (LOS) by diagnostic group", subtitle="Unit: inpatient episode | bar = median, line = IQR (Q1-Q3)",
+       x=NULL, y="Length of stay (days)", caption=CAP) + th()
+addXL("F_los", A$los)
+```
+
+```{r}
+#| label: tbl-los
+#| tbl-cap: "Length of inpatient stay by diagnostic group. Unit: days per inpatient episode, and episodes in the sample"
+# Table: Table F4. Length of inpatient stay by diagnostic group.
+# Reads A$los; writes nothing.
+A$los |> transmute(`Group`=relab(grp, GRP_LAB), `Inpatient episodes (sample)`=fmt(n_inp), `Mean LOS (days)`=mean_los,
+  `Median LOS (days)`=median_los, `Q1`=q1, `Q3`=q3) |>
+  gt() |> gfmt() |> tab_header(title="Table F4. Length of inpatient stay by diagnostic group") |> tab_source_note(CAP)
+```
+
+*Note.* Length of stay is the number of days from admission to discharge, retained for stays between 0 and 365 days. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024.
+
+**Emergency entry is rare: `r N$igd24$text` of the hospital claims with the code in 2024 entered through the emergency department, down from `r N$igd19$text` in 2019.** The share was `r N$igd15$text` in 2015 (@fig-emergency, @tbl-emergency). Claims list the assigned clinic, so admissions that began in the emergency department but were filed under another clinic do not count. The share is a lower bound.
+
+```{r}
+#| label: fig-emergency
+#| fig-cap: "**The share of hospital claims through the emergency department stayed low in every year.** Per cent of the hospital claims with the code that were filed in the emergency department, by year. Unit: per cent of claims. Companion: @tbl-emergency. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024."
+#| fig-height: 4.6
+# Figure: Proportion of FKRTL anaemia contacts via IGD per year.
+# Reads A$emergency_year; adds sheet F_emergency to outputs/anemia_jkn_tables.xlsx.
+em <- A$emergency_year
+ggplot(em, aes(yr, pct_igd)) +
+  geom_line(color=ORANGE, linewidth=1.1) + geom_point(color=ORANGE, size=2.3) +
+  geom_text(aes(label=paste0(pct_igd,"%")), vjust=-0.9, size=2.8, color=ORANGE) +
+  scale_y_continuous(labels=function(x) paste0(x,"%"), limits=c(0,NA), expand=expansion(c(0,.16))) + yrx() +
+  labs(title="Proportion of FKRTL anaemia contacts via IGD per year", subtitle="Unit: % of FKRTL claims via IGD",
+       x="Year", y="% via IGD", caption=CAP) + th()
+addXL("F_emergency", em)
+```
+
+```{r}
+#| label: tbl-emergency
+#| tbl-cap: "Hospital claims with a nutritional-anaemia diagnosis filed in the emergency department, by year. Unit: claims, weighted, per cent of the claims of the year and claims in the sample"
+# Table: Table F5. IGD utilisation per year.
+# Reads the objects made in the previous chunk; writes nothing.
+em |> transmute(Year=yr, `IGD claims (weighted)`=fmt(wt_igd), `% via IGD`=pct_igd, `Total FKRTL (sample)`=fmt(tot_fkrtl)) |>
+  gt() |> gfmt() |> tab_header(title="Table F5. IGD utilisation per year") |> tab_source_note(CAP)
+```
+
+*Note.* The claim's clinic code identifies the emergency department. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+### The blood-related package {#sec-rq5-blood}
+
+**Claims with a blood-related package are `r N$tf_share$text` of the hospital claims with the code, but most of the claims belong to a group of red blood cell disorders, and only `r N$tf_strict$text` claims name a transfusion procedure.** The package text of `r N$tf_flag$text` claims in the sample contains the word for transfusion or blood. Claims with either word were for `r N$tf_pts$text` patients, `r N$tf_pts_share$text` of the hospital patients and `r N$tf_pts_share_all$text` of all patients (@fig-transfuse, @tbl-transfuse). Of the flagged claims, `r N$tf_rbc$text` belong to a group of red blood cell disorders other than sickle cell crisis, and the claims of the group are the anaemia claims themselves. Only `r N$tf_strict$text` claims for `r N$tf_strict_pts$text` patients (`r N$tf_strict_pts_share$text` of the hospital patients) name a transfusion procedure in the package text. The marker is an upper bound of transfusion and does not measure severity (Appendix A.1).
+
+```{r}
+#| label: fig-transfuse
+#| fig-cap: "**Claims with a blood-related package rose from 2017 to 2024, and most of the claims are in a group of red blood cell disorders and do not name a transfusion.** Weighted hospital claims with the code whose package text contains the word for transfusion or for blood, by year. Unit: claims per year, weighted. The series starts in 2017, because no package text of 2015 and 2016 contains the word. Companion: @tbl-transfuse. Source: BPJS Kesehatan Sample Data, regular sample, 2017-2024; weighted by PSTV15."
+#| fig-height: 4.8
+# Figure: Anaemia claims that include a blood transfusion per year (marker of severe anaemia).
+# Reads A$transfuse_summary, A$transfuse_year; adds sheet F_transfuse_year to outputs/anemia_jkn_tables.xlsx.
+tf <- A$transfuse_year |> mutate(across(c(wt_tf,raw_tf,raw_pts), ~tidyr::replace_na(as.numeric(.x),0)))
+ggplot(tf, aes(yr, wt_tf)) + geom_col(fill=RED, width=.66) +
+  geom_text(aes(label=fmt(wt_tf/1e3)), vjust=-0.4, size=2.8, color=NAVY) +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.12))) + yrx() +
+  labs(title="Anaemia claims that include a blood transfusion per year (marker of severe anaemia)",
+       subtitle=sprintf("Unit: claims (weighted) | %s%% of FKRTL anaemia patients received >=1 transfusion claim", A$transfuse_summary$pct_pts),
+       x="Year", y="Transfusion claims (weighted)", caption=CAP) + th()
+addXL("F_transfuse_year", tf)
+```
+
+```{r}
+#| label: tbl-transfuse
+#| tbl-cap: "Hospital claims with a blood-related package, by year. Unit: claims, weighted and in the sample, and patients in the sample"
+# Table: Table F3. Anaemia claims that include a blood transfusion per year.
+# Reads the objects made in the previous chunk; writes nothing.
+tf |> transmute(Year=yr, `Transfusion claims (weighted)`=fmt(wt_tf), `Patients (sample)`=fmt(raw_pts), `Claims (sample)`=fmt(raw_tf)) |>
+  gt() |> gfmt() |> tab_header(title="Table F3. Anaemia claims that include a blood transfusion per year") |>
+  tab_source_note("Severity proxy via INA-CBG codes containing 'TRANSFUSI/DARAH' (transfusion/blood). Severe anaemia requiring transfusion is usually preventable through earlier detection and iron supplementation.")
+```
+
+*Note.* The package text contains the Indonesian word for transfusion or for blood (darah). The word for blood also appears in the group names for red blood cell disorders and vascular disorders. Appendix A.1 separates the claims that name a transfusion. *Source:* BPJS Kesehatan Sample Data, regular sample, 2017-2024; weighted by PSTV15.
+
+### Admissions that primary care might have prevented {#sec-rq5-acsc}
+
+**Of the patients of the cohort, `r N$acsc_inp_pct$text` were admitted at least once, and `r N$acsc_npr_of_inp$text` of the admitted patients had no recorded primary-care contact with the code.** The admitted patients number `r N$acsc_inp_n$text` in the sample, `r N$acsc_inp_wt$text` in the national projection, and the admitted patients without a primary-care contact number `r N$acsc_npr_n$text` in the sample (@fig-acsc, @tbl-acsc). An ambulatory care sensitive condition is one for which primary care can prevent admission, but lists of such conditions differ across studies and health systems [@purdy2009]. The proxy therefore does not measure avoidable admission. Primary-care facilities receive capitation payments and rarely code the diagnosis, so a patient without a coded contact may have been seen in primary care.
+
+```{r}
+#| label: fig-acsc
+#| fig-cap: "**Seven of every ten patients were admitted, and nearly all admitted patients had no primary-care contact with the code.** Weighted patients admitted at least once (left) and weighted patients admitted without a primary-care contact with the code (right), with the share of all patients. Unit: patients, weighted. Companion: @tbl-acsc. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 4.2
+# Figure: Anaemia inpatients as an ambulatory-care-sensitive condition (potentially preventable admissions).
+# Reads the objects made in the previous chunk; adds sheet F_acsc to outputs/anemia_jkn_tables.xlsx.
+tot_raw_acsc <- nrow(pt)
+acsc_inp <- pt |> dplyr::filter(any_inp)
+acsc_npr <- pt |> dplyr::filter(any_inp & !any_fktp)
+acsc_d <- tibble::tibble(
+  ind=factor(c("Anaemia inpatients\n(ACSC admission)","Inpatient without prior\nFKTP anaemia contact"),
+    levels=c("Anaemia inpatients\n(ACSC admission)","Inpatient without prior\nFKTP anaemia contact")),
+  raw=c(nrow(acsc_inp), nrow(acsc_npr)),
+  wt=c(sum(acsc_inp$w), sum(acsc_npr$w)),
+  pct_all=c(100*nrow(acsc_inp)/tot_raw_acsc, 100*nrow(acsc_npr)/tot_raw_acsc))
+ggplot(acsc_d, aes(ind, wt, fill=ind)) + geom_col(width=.55) +
+  geom_text(aes(label=paste0(fmt(wt/1e3)," k (",sprintf("%.1f",pct_all),"% of all)")), vjust=-0.4, size=3.2, color=NAVY, fontface="bold") +
+  scale_fill_manual(values=c(NAVY,AMBER), guide="none") +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.16))) +
+  labs(title="Anaemia inpatients as an ambulatory-care-sensitive condition (potentially preventable admissions)",
+       subtitle="Unit: unique patients (weighted) | label = % of all anaemia patients",
+       x=NULL, y="Patients (weighted)", caption=CAP) + th()
+addXL("F_acsc", acsc_d)
+```
+
+```{r}
+#| label: tbl-acsc
+#| tbl-cap: "Admitted patients and admitted patients without a primary-care contact with the code. Unit: patients, in the sample and weighted, and per cent"
+# Table: Table F7. Anaemia as an ACSC (potentially preventable admissions).
+# Reads the objects made in the previous chunk; writes nothing.
+data.frame(
+  Indicator=c("Anaemia inpatients (ACSC admission)","Inpatient without prior FKTP anaemia contact (avoidable proxy)"),
+  `Patients (sample)`=c(fmt(nrow(acsc_inp)), fmt(nrow(acsc_npr))),
+  `Patients (weighted)`=c(fmt(sum(acsc_inp$w)), fmt(sum(acsc_npr$w))),
+  `% of all patients`=c(sprintf("%.1f",100*nrow(acsc_inp)/tot_raw_acsc), sprintf("%.1f",100*nrow(acsc_npr)/tot_raw_acsc)),
+  `% of inpatients`=c(sprintf("%.1f",100*nrow(acsc_inp)/nrow(acsc_inp)), sprintf("%.1f",100*nrow(acsc_npr)/nrow(acsc_inp))),
+  check.names=FALSE) |>
+  gt() |> gfmt() |> tab_header(title="Table F7. Anaemia as an ACSC (potentially preventable admissions)") |>
+  tab_source_note("'Preventable' proxy = anaemia inpatient with NO recorded FKTP anaemia contact; not a definitive avoidable-admission measure.")
+```
+
+*Note.* The proxy identifies admitted patients with no recorded primary-care contact with the code. The proxy is not a definitive measure of avoidable admission. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+### Deaths {#sec-rq5-deaths}
+
+**The inpatient case fatality was `r N$cfr$text` (`r N$cfr_deaths$text` deaths in `r N$cfr_n$text` inpatient episodes with the code). In 2019 to 2024, case fatality was higher when anaemia was a secondary diagnosis (`r N$cfr_sec$text`) than when anaemia was the main diagnosis (`r N$cfr_main$text`).** The comparison covers years when every claim had a completed main diagnosis field, with `r N$cfr_main_n$text` episodes with anaemia as the main diagnosis and `r N$cfr_sec_n$text` episodes with anaemia in another position. The pooled figure is therefore raised by the episodes of other disease, as H4 expects, and the difference is small (@fig-mort, @tbl-mort). The weighted number of deaths in hospital rose from `r N$deaths15$text` in 2015 to `r N$deaths24$text` in 2024. The membership file records a year of death for `r N$death_pts$text` patients of the sample, `r N$death_pct$text` of the cohort. The figure is a lower bound because the year of death is attached through the hospital claims.
+
+```{r}
+#| label: fig-mort
+#| fig-cap: "**Deaths in hospital among the episodes with the code were highest in 2023 and 2024.** Weighted inpatient episodes with the code that ended in death in hospital, by year. Unit: episodes per year, weighted. Companion: @tbl-mort. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 4.8
+# Figure: Inpatient deaths (discharge status = died) per year.
+# Reads A$mort_inhosp; adds sheet J_mort_inhosp to outputs/anemia_jkn_tables.xlsx.
+mi <- A$mort_inhosp
+ggplot(mi, aes(yr, wt_deaths)) + geom_col(fill=GREY, width=.66) +
+  geom_text(aes(label=fmt(wt_deaths/1e3)), vjust=-0.4, size=2.8, color=NAVY) +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.12))) + yrx() +
+  labs(title="Inpatient deaths (discharge status = died) per year", subtitle="Unit: episodes with FKL14=died (weighted)",
+       x="Year", y="Deaths (weighted)", caption=CAP) + th()
+addXL("J_mort_inhosp", mi)
+```
+
+```{r}
+#| label: tbl-mort
+#| tbl-cap: "Deaths of the patients: recorded deaths and the inpatient case fatality. Unit: patients and inpatient episodes, in the sample and weighted, and per cent"
+# Table: Table J1. Summary of mortality in anaemia patients.
+# Reads A$cfr_inp, A$mort_overall; adds sheet J_mortality to outputs/anemia_jkn_tables.xlsx.
+mo <- A$mort_overall; ci <- A$cfr_inp
+data.frame(Indicator=c("Anaemia patients (sample)","Recorded deaths (PSTV18, sample)","Recorded deaths (weighted)",
+  "Crude mortality (%)","Anaemia inpatient episodes (sample)","Inpatient CFR (%)"),
+  Value=c(fmt(mo$n_pts), fmt(mo$deaths_pstv18), fmt(mo$deaths_pstv18_wt), paste0(mo$crude_pct,"%"),
+          fmt(ci$n_inp), paste0(ci$cfr_pct,"%"))) |>
+  gt() |> gfmt() |> tab_header(title="Table J1. Summary of mortality in anaemia patients") |>
+  tab_source_note("Mortality in patients with anaemia reflects the burden of accompanying upstream disease, not death from nutritional anaemia alone.")
+addXL("J_mortality", data.frame(metric=c("n_pts","deaths","deaths_wt","crude_pct","inp","cfr_pct"),
+  value=c(mo$n_pts, mo$deaths_pstv18, mo$deaths_pstv18_wt, mo$crude_pct, ci$n_inp, ci$cfr_pct)))
+```
+
+*Note.* Mortality among patients with anaemia reflects the underlying disease more than death from nutritional anaemia, and the claims do not give the cause of death. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+## RQ6: Which other diseases do the patients carry, and how many? {#sec-rq6}
+
+**The most common other conditions in the hospital claims of the patients are disorders of the digestive tract or bleeding, in `r N$cm_gi$text` of the patients, diabetes (`r N$cm_dm$text`), pregnancy or delivery (`r N$cm_preg$text`) and chronic kidney disease (`r N$cm_ckd$text`).** Heart failure (`r N$cm_hf$text`), cancer (`r N$cm_ca$text`) and tuberculosis (`r N$cm_tb$text`) follow (@fig-comorbid, @tbl-comorbid). The denominator is all `r N$n_pat$text` patients in the sample, including `r N$n_fktp_only$text` patients seen only in primary care with no hospital diagnoses available. Among the `r N$n_hosp_pts$text` patients with a hospital claim, the shares are `r N$cmh_gi$text`, `r N$cmh_dm$text`, `r N$cmh_preg$text` and `r N$cmh_ckd$text`. Bleeding of the digestive tract, chronic kidney disease, cancer and pregnancy are recognised causes of anaemia [@kassebaum2014; @weiss2005; @daru2018], so the pattern agrees with H4: anaemia in hospital claims often accompanies other disease.
+
+```{r}
+#| label: fig-comorbid
+#| fig-cap: "**Digestive disorders and bleeding, diabetes, pregnancy and chronic kidney disease are the most common other conditions in the hospital claims of the patients.** Share of the patients with at least one claim with a code of the condition in the main or secondary diagnosis. Unit: per cent of the patients of the sample. Companion: @tbl-comorbid. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024."
+#| fig-height: 5.4
+# Figure: Comorbidities in nutritional anaemia patients.
+# Reads A$comorbid, A$n_an_pts; adds sheet H_comorbid to outputs/anemia_jkn_tables.xlsx.
+cm <- A$comorbid |> mutate(komorbid=relab(komorbid, COMORBID_LAB)) |> slice_head(n=9)
+ggplot(cm, aes(reorder(komorbid,pct), pct, fill=pct)) + geom_col(width=.72) +
+  geom_text(aes(label=paste0(pct,"%")), hjust=-0.08, size=3, color=NAVY) +
+  coord_flip() + scale_fill_viridis_c(option="viridis", guide="none", end=.9) +
+  scale_y_continuous(labels=function(x) paste0(x,"%"), expand=expansion(c(0,.14))) +
+  labs(title="Comorbidities in nutritional anaemia patients", subtitle=sprintf("Unit: %% of %s anaemia patients (sample) with >=1 claim with related code", fmt(A$n_an_pts)),
+       x=NULL, y="% of anaemia patients", caption=CAP) + th()
+addXL("H_comorbid", A$comorbid)
+```
+
+```{r}
+#| label: tbl-comorbid
+#| tbl-cap: "Other conditions in the hospital claims of the patients with a nutritional-anaemia diagnosis. Unit: patients in the sample, and per cent of all patients"
+# Table: Table H1. Comorbidities in nutritional anaemia patients.
+# Reads A$comorbid; writes nothing.
+A$comorbid |> mutate(komorbid=relab(komorbid, COMORBID_LAB)) |> transmute(`Comorbidity (ICD-10 code)`=komorbid, `Patients (sample)`=fmt(n_pts), `% of anaemia patients`=pct) |>
+  gt() |> gfmt() |> tab_header(title="Table H1. Comorbidities in nutritional anaemia patients") |>
+  tab_source_note("Anaemia is often a manifestation of other diseases (gastrointestinal bleeding, malignancy, kidney failure, pregnancy). This pattern confirms anaemia as a marker that guides to upstream disease.")
+```
+
+*Note.* The denominator is all patients in the sample, including patients seen only in primary care. Anaemia is often a manifestation of other disease, such as bleeding of the digestive tract, cancer, kidney failure and pregnancy. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024.
+
+**About two of every three hospital patients (`r N$h2_any$text`) carry at least one of the five groups of conditions, and `r N$h2_3_new_pct$text` carry three or more.** The group of three or more includes `r N$h2_3_new$text` of the `r N$n_hosp_pts$text` patients with a hospital claim when a missing total is counted as none (@fig-comorbidcount, @tbl-comorbidcount). An earlier calculation of the same data left `r N$h2_na$text` patients whose claims were all blank in one of the groups with a missing total; those patients fell into the group of three or more, so the table shows `r N$h2_3_old$text` patients in that group. Appendix A.1 gives both counts. The five groups are chronic kidney disease, cancer, digestive disorders and bleeding, pregnancy or delivery, and diabetes.
+
+```{r}
+#| label: fig-comorbidcount
+#| fig-cap: "**Most hospital patients carry at least one of the five groups of other conditions.** Share of the hospital patients by the number of groups of conditions, as computed in an earlier calculation of the same data. Unit: per cent of the hospital patients of the sample. The group of three or more includes patients with a missing total (Appendix A.1). Companion: @tbl-comorbidcount. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024."
+#| fig-height: 4.2
+# Figure: Number of chronic comorbidities in anaemia patients.
+# Reads A$comorbid_count; adds sheet H_comorbid_count to outputs/anemia_jkn_tables.xlsx.
+cc <- A$comorbid_count
+ggplot(cc, aes(n_komorbid, pct, fill=n_komorbid)) + geom_col(width=.6) +
+  geom_text(aes(label=paste0(pct,"%")), vjust=-0.4, size=3, color=NAVY) +
+  scale_fill_manual(values=c("0"=GREEN,"1"=AMBER,"2"=ORANGE,"3+"=RED), guide="none") +
+  scale_y_continuous(labels=function(x) paste0(x,"%"), expand=expansion(c(0,.12))) +
+  labs(title="Number of chronic comorbidities in anaemia patients", subtitle="Unit: unique patients | comorbidities from N17-19, C, K20-92, O, E10-14",
+       x="Number of comorbidities", y="% of patients", caption=CAP) + th()
+addXL("H_comorbid_count", cc)
+```
+
+```{r}
+#| label: tbl-comorbidcount
+#| tbl-cap: "Number of groups of other conditions per hospital patient, as computed in an earlier calculation of the same data. Unit: patients in the sample, and per cent"
+# Table: Table H2. Comorbidity burden in anaemia patients.
+# Reads the objects made in the previous chunk; writes nothing.
+cc |> transmute(`Number of comorbidities`=n_komorbid, `Patients (sample)`=fmt(n_pts), `%`=pct) |>
+  gt() |> gfmt() |> tab_header(title="Table H2. Comorbidity burden in anaemia patients") |> tab_source_note(CAP)
+```
+
+*Note.* The groups are N17 to N19, C00 to C97, K20 to K29, K50 to K63 and K92, O codes, and E10 to E14. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024.
+
+## RQ7: What do the anaemia claims cost JKN, on which claims, and how concentrated is the spending? {#sec-rq7}
+
+### Cost over time and by scope {#sec-rq7-trend}
+
+**Hospital claims with the code in any position cost JKN `r N$cost_any_tril$text` in 2015 to 2024, and claims with the code as the main diagnosis cost `r N$cost_prim_tril$text` in 2017 to 2024, `r N$cost_prim_share$text` of the amount for claims with the code in any position in the same years.** The amount verified rose from `r N$cost15$text` in 2015 to `r N$cost24$text` in 2024 for claims with the code in any position and from `r N$cp17$text` in 2017 to `r N$cp24$text` in 2024 for claims with the code as the main diagnosis (@fig-costany, @tbl-costany, @fig-costprimary, @tbl-costprimary). Including claims with the code in any position overstates anaemia costs because anaemia often appears as a secondary code in a large episode of cancer, kidney failure or surgery. Claims with anaemia as the main diagnosis give the conservative amount. Both amounts are reported. Claims with the code in any position total `r N$cost_ratio$text` times the amount for claims with the code as the main diagnosis, as H4 expects.
+
+```{r}
+#| label: fig-costany
+#| fig-cap: "**The amount verified for claims with the code in any diagnosis position rose from 2015 to 2024 with a fall in 2020.** Amount verified (field FKL48) for hospital claims with the code D50 or D64 in any diagnosis field, by year. The amount overstates the cost of anaemia, because the claims include episodes of other disease. Unit: IDR billion per year, weighted. Companion: @tbl-costany. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 5
+# Figure: FKL48 cost of claims CONTAINING an anaemia code per year (including secondary diagnosis).
+# Reads A$cost_year; adds sheet I_cost_any_year to outputs/anemia_jkn_tables.xlsx.
+cy <- A$cost_year
+ggplot(cy, aes(yr, total_bil_idr)) +
+  geom_col(fill=NAVY, width=.66) +
+  geom_text(aes(label=format(round(total_bil_idr,0),nsmall=0)), vjust=-0.4, size=2.8, color=NAVY) +
+  scale_y_continuous(expand=expansion(c(0,.12))) + yrx() +
+  labs(title="FKL48 cost of claims CONTAINING an anaemia code per year (including secondary diagnosis)",
+       subtitle="Unit: billion IDR (weighted) | overstates anaemia cost because it includes episodes of other diseases",
+       x="Year", y="Cost (billion IDR)", caption=CAP) + th()
+addXL("I_cost_any_year", cy)
+```
+
+```{r}
+#| label: tbl-costany
+#| tbl-cap: "Amount verified for hospital claims with the code in any diagnosis position, by year. Unit: IDR billion, weighted; claims in the sample; IDR per claim"
+# Table: Table I2. FKL48 cost of all anaemia-coded claims per year.
+# Reads the objects made in the previous chunk; writes nothing.
+cy |> transmute(Year=yr, `Any-coded cost (billion IDR)`=round(total_bil_idr,1), `Claims (sample)`=fmt(n_claims),
+  `Average per claim (IDR)`=fmt(mean_cost), `Median per claim (IDR)`=fmt(median_cost)) |>
+  gt() |> gfmt() |> tab_header(title="Table I2. FKL48 cost of all anaemia-coded claims per year") |> tab_source_note(CAP)
+```
+
+*Note.* The amount covers the whole claim. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+```{r}
+#| label: fig-costprimary
+#| fig-cap: "**The amount verified for claims with anaemia as the main diagnosis rose in every year except 2020 and 2021.** Amount verified (field FKL48) for hospital claims with the code D50 or D64 in the field of the main diagnosis, by year. Unit: IDR billion per year, weighted. The series starts in 2017. Companion: @tbl-costprimary. Source: BPJS Kesehatan Sample Data, regular sample, 2017-2024; weighted by PSTV15."
+#| fig-height: 5
+# Figure: FKL48 cost of anaemia as primary diagnosis per year.
+# Reads A$cost_primary_year; adds sheet I_cost_primary_year to outputs/anemia_jkn_tables.xlsx.
+cp <- A$cost_primary_year
+ggplot(cp, aes(yr, total_bil_idr)) +
+  geom_col(fill=GREEN, width=.66) +
+  geom_text(aes(label=format(round(total_bil_idr,1),nsmall=1)), vjust=-0.4, size=2.8, color=NAVY) +
+  scale_y_continuous(expand=expansion(c(0,.12))) + yrx() +
+  labs(title="FKL48 cost of anaemia as primary diagnosis per year",
+       subtitle="Unit: billion IDR (weighted) | scope = FKL15A D50/D64 (attributable cost)",
+       x="Year", y="Cost (billion IDR)", caption=CAP) + th()
+addXL("I_cost_primary_year", cp)
+```
+
+```{r}
+#| label: tbl-costprimary
+#| tbl-cap: "Amount verified for hospital claims with anaemia as the main diagnosis, by year. Unit: IDR billion, weighted; claims in the sample; IDR per claim"
+# Table: Table I1. FKL48 cost of anaemia (primary diagnosis) per year.
+# Reads the objects made in the previous chunk; writes nothing.
+cp |> transmute(Year=yr, `Primary cost (billion IDR)`=round(total_bil_idr,2), `Claims (sample)`=fmt(n_claims),
+  `Average per claim (IDR)`=fmt(mean_cost)) |>
+  gt() |> gfmt() |> tab_header(title="Table I1. FKL48 cost of anaemia (primary diagnosis) per year") |> tab_source_note(CAP)
+```
+
+*Note.* The table counts only claims with the code in FKL15A and a verified amount above zero. The scope is the amount attributable to anaemia in the sense of the main diagnosis. *Source:* BPJS Kesehatan Sample Data, regular sample, 2017-2024; weighted by PSTV15.
+
+**The amount per claim did not rise: the mean amount was `r N$mean15$text` in 2015 and `r N$mean24$text` in 2024, and the median amount fell from `r N$med15$text` to `r N$med24$text`, so the growth of spending follows the growth of the number of claims.** The number of claims in the sample rose from `r N$ncl15$text` in 2015 to `r N$ncl24$text` in 2024, a factor of `r N$ncl_fold$text`, while the amount verified rose by a factor of `r N$cost_fold$text`.
+
+### Cost by kind of claim and by group {#sec-rq7-kind}
+
+**Inpatient claims without a blood-related package carry `r N$cs_inp_share$text` of the amount verified, and an inpatient claim costs `r N$cs_mult$text` times an outpatient claim.** The mean amount is `r N$cs_inp_mean$text` for inpatient claims without a blood-related package and `r N$cs_out_mean$text` for outpatient claims, while claims with a blood-related package average `r N$cs_bl_mean$text` and account for `r N$cs_bl_share$text` of the amount (@fig-costsetting). The group of nutritional or unspecified anaemia (D64) accounts for `r N$cg_d64_share$text` of the amount and the group of iron deficiency (D50) for `r N$cg_d50_share$text`, with mean amounts per claim of `r N$cg_d64_mean$text` and `r N$cg_d50_mean$text`, respectively (@tbl-costgroup).
+
+```{r}
+#| label: fig-costsetting
+#| fig-cap: "**Inpatient claims carry most of the amount verified for the claims with the code.** Amount verified for hospital claims with the code D50 or D64, by kind of claim. Unit: IDR billion, weighted. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 5
+# Figure: FKL48 cost of anaemia by service category.
+# Reads A$cost_setting; adds sheet I_cost_setting to outputs/anemia_jkn_tables.xlsx.
+cs <- A$cost_setting
+ggplot(mutate(cs, kategori=relab(kategori, COST_LAB)), aes(reorder(kategori,total_bil_idr), total_bil_idr, fill=kategori)) + geom_col(width=.6) +
+  geom_text(aes(label=format(round(total_bil_idr,0),big.mark=",")), hjust=-0.08, size=3, color=NAVY) +
+  coord_flip() + scale_fill_manual(values=c(RED,NAVY,BLUE,TEAL), guide="none") +
+  scale_y_continuous(expand=expansion(c(0,.2))) +
+  labs(title="FKL48 cost of anaemia by service category", subtitle="Unit: billion IDR (weighted) | scope: anaemia-coded claims",
+       x=NULL, y="Cost (billion IDR)", caption=CAP) + th()
+addXL("I_cost_setting", cs)
+```
+
+```{r}
+#| label: tbl-costgroup
+#| tbl-cap: "Amount verified by diagnostic group. Unit: IDR billion, weighted; claims in the sample; IDR per claim"
+# Table: Table I3. FKL48 cost by diagnostic group.
+# Reads A$cost_group; adds sheet I_cost_group to outputs/anemia_jkn_tables.xlsx.
+A$cost_group |> transmute(`Diagnostic group`=relab(grp, GRP_LAB), `Cost (billion IDR)`=round(total_bil_idr,1),
+  `Claims (sample)`=fmt(n_claims), `Average per claim (IDR)`=fmt(mean_cost)) |>
+  gt() |> gfmt() |> tab_header(title="Table I3. FKL48 cost by diagnostic group") |> tab_source_note(CAP)
+addXL("I_cost_group", A$cost_group)
+```
+
+*Note.* The code in the claim determines the claim's group. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+**Only three of the fifteen INA-CBG groups with the highest amount are groups of red blood cell disorders. The other groups are mechanical ventilation, procedures of the respiratory system and of the joints, caesarean section, procedures of the uterus, kidney tumour and failure, and other diseases.** The three groups of red blood cell disorders account for `r N$cbg_rbc_share$text` of the amount across the fifteen groups (@tbl-cbg). The spending on claims with the code therefore follows the other condition that brought the patient to hospital, as H4 expects. The table gives the Indonesian names of the INA-CBG groups. The group named for red blood cell disorders is the group of the anaemia claims.
+
+```{r}
+#| label: tbl-cbg
+#| tbl-cap: "The fifteen INA-CBG groups with the highest amount verified for claims with a nutritional-anaemia diagnosis. Unit: IDR billion, weighted; claims in the sample; IDR per claim"
+# Table: Table I4. 15 INA-CBGs with highest cost (anaemia-coded claims).
+# Reads A$cbg_top; adds sheet I_cbg_top to outputs/anemia_jkn_tables.xlsx.
+A$cbg_top |> transmute(`INA-CBG (description)`=cbg, `Cost (billion IDR)`=round(total_bil_idr,2),
+  `Claims (sample)`=fmt(n_claims), `Average per claim (IDR)`=fmt(mean_cost)) |>
+  gt() |> gfmt() |> tab_header(title="Table I4. 15 INA-CBGs with highest cost (anaemia-coded claims)") |> tab_source_note(CAP)
+addXL("I_cbg_top", A$cbg_top)
+```
+
+*Note.* The group names follow the INA-CBG classification. Gangguan sel darah merah means red blood cell disorders, prosedur means procedure, operasi pembedahan caesar means caesarean section, and tumor ginjal dan gagal ginjal means kidney tumour and kidney failure. Ringan, sedang and berat mean mild, moderate and severe. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+### Concentration of spending {#sec-rq7-pareto}
+
+**The top 10% of patients by amount account for `r N$par10$text` of the amount verified, and the top 1% account for `r N$par1$text`.** The top 5% account for `r N$par5$text` and the top 20% for `r N$par20$text` (@fig-pareto, @tbl-pareto). The concentration describes patients with the code in any position, including patients with cancer, kidney failure and surgery.
+
+```{r}
+#| label: fig-pareto
+#| fig-cap: "**A small share of the patients holds a large share of the amount verified.** Share of the amount verified for claims with the code in any position that the most expensive 1, 5, 10 and 20 per cent of patients account for. Unit: per cent of the total amount. Companion: @tbl-pareto. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 5
+# Figure: Cost concentration: share of spending on the most expensive anaemia patients.
+# Reads A$pareto; adds sheet I_pareto to outputs/anemia_jkn_tables.xlsx.
+pa <- A$pareto |> mutate(lab=paste0("Top ",top_pct,"%"))
+ggplot(pa, aes(reorder(lab,top_pct), spend_share, fill=factor(top_pct))) + geom_col(width=.6) +
+  geom_text(aes(label=paste0(spend_share,"%")), vjust=-0.4, size=3.2, color=NAVY, fontface="bold") +
+  scale_fill_manual(values=c(RED,ORANGE,AMBER,TEAL), guide="none") +
+  scale_y_continuous(labels=function(x) paste0(x,"%"), limits=c(0,100), expand=expansion(c(0,.05))) +
+  labs(title="Cost concentration: share of spending on the most expensive anaemia patients", subtitle="Unit: % of total anaemia-coded FKL48 cost",
+       x="Percentile of most expensive patients", y="% of total cost", caption=CAP) + th()
+addXL("I_pareto", pa)
+```
+
+```{r}
+#| label: tbl-pareto
+#| tbl-cap: "Concentration of the amount verified in the most expensive patients. Unit: per cent of the total amount"
+# Table: Table I5. Cost concentration (Pareto).
+# Reads the objects made in the previous chunk; writes nothing.
+pa |> transmute(`Most expensive patient group`=lab, `% of total cost`=spend_share) |>
+  gt() |> gfmt() |> tab_header(title="Table I5. Cost concentration (Pareto)") |>
+  tab_source_note("Cost concentration in a small fraction of severe anaemia patients underscores the value of upstream prevention (iron supplementation, early detection) to avert costly escalation.")
+```
+
+*Note.* The ranking uses the verified amount of all claims with the code, and the shares are weighted. The concentration shows how much spending a small share of patients accounts for, without identifying the cause of the cost. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+## RQ8: Are the patients served equally across membership segments, islands and provinces? {#sec-rq8}
+
+### Islands and provinces {#sec-rq8-geography}
+
+**Java holds `r N$isl_java$text` of the patients against `r N$isl_java_gen$text` of the members, and Maluku and Papua hold `r N$isl_mp$text` against `r N$isl_mp_gen$text`.** The proportion of members ever served over the ten years is `r N$rate_nat$text` per 100,000 members nationally and is highest in Sulawesi (`r N$rate_sul$text`) and Java (`r N$rate_java$text`) and lowest in Maluku and Papua (`r N$rate_mp$text`) (@fig-island). The measure is a cumulative proportion of members, not an annual rate.
+
+```{r}
+#| label: fig-island
+#| fig-cap: "**Six of every ten patients live in Java.** Weighted patients by island of residence, with the share of the patients. Unit: patients, weighted, in thousands. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 5
+# Figure: Distribution of served anaemia patients by island.
+# Reads A$geo_island; adds sheet K_island to outputs/anemia_jkn_tables.xlsx.
+gi <- A$geo_island
+gid <- gi |> mutate(island=relab(island, ISLAND_LAB))
+ggplot(gid, aes(reorder(island,wt_pts), wt_pts, fill=island)) + geom_col(width=.66) +
+  geom_text(aes(label=paste0(fmt(wt_pts/1e3)," k (",pct,"%)")), hjust=-0.04, size=3, color=NAVY) +
+  coord_flip() + scale_fill_manual(values=COLS6, guide="none") +
+  scale_y_continuous(labels=label_number(scale_cut=cut_short_scale()), expand=expansion(c(0,.22))) +
+  labs(title="Distribution of served anaemia patients by island", subtitle="Unit: unique patients (weighted)",
+       x=NULL, y="Patients (weighted)", caption=CAP) + th()
+addXL("K_island", gi)
+```
+
+**The proportion of members served ranges from `r N$prov_max$text` per 100,000 members in `r N$prov_max_n$text` to `r N$prov_min$text` in `r N$prov_min_n$text`, a ratio of `r N$prov_ratio$text`.** The next highest proportions after `r N$prov_max_n$text` are in `r N$prov_2n$text` (`r N$prov_2$text`) and `r N$prov_3n$text` (`r N$prov_3$text`) (@fig-provrate-map, @fig-provrate, @tbl-provrate). The provincial proportion does not follow the prevalence measured in the community. Across `r N$prov_cor_n$text` provinces, the rank correlation between the proportion served and community prevalence is `r N$prov_cor$text`. Papua has the lowest proportion served and lies on the island whose provinces have the highest community prevalence (@sec-rq3-provinces). The pattern agrees with H5, because the proportion served does not follow the burden of anaemia measured in the community.
+
+```{r}
+#| label: fig-provrate-map
+#| fig-cap: "**The proportion of members served differs by province, with the highest values in Jakarta, Yogyakarta and Aceh and the lowest value in Papua.** Map of the weighted patients ever served per 100,000 weighted members, by province. Unit: patients per 100,000 members, cumulative over 2015 to 2024. Provinces of Papua are shown together. Companion: @tbl-provrate. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024."
+#| fig-width: 12
+# Figure: Map: served anaemia rate per province - per 100,000 members.
+# Reads A$served_rate_prov; writes nothing.
+Sys.setenv(ARC_GEO_DIR = "geo")   # boundaries shipped in analysis/geo/
+source("R/arc_map.R")
+.srm <- arc_map(dplyr::filter(A$served_rate_prov, !grepl("diketahui|unknown", prov_name, ignore.case=TRUE)),
+                region="prov_name", value="rate_per100k", level="province",
+                legend="per 100k", palette="burden", collapse_papua=TRUE, write=FALSE)
+.srm$plot + labs(title="Map: served anaemia rate per province - per 100,000 members",
+                 subtitle="Darker = higher access/detection; white = data unavailable", caption=CAP)
+```
+
+```{r}
+#| label: fig-provrate
+#| fig-cap: "**Jakarta, Yogyakarta and Aceh have the highest proportion of members served.** The twenty provinces with the highest weighted patients ever served per 100,000 weighted members. Unit: patients per 100,000 members, cumulative over 2015 to 2024. Companion: @tbl-provrate. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 5
+# Figure: 20 provinces: served anaemia patient rate per 100,000 members.
+# Reads A$served_rate_prov; adds sheet K_served_rate_prov to outputs/anemia_jkn_tables.xlsx.
+sr <- A$served_rate_prov |> slice_head(n=20)
+ggplot(sr, aes(reorder(prov_name, rate_per100k), rate_per100k, fill=rate_per100k)) +
+  geom_col(width=.76) +
+  geom_text(aes(label=fmt(rate_per100k)), hjust=-0.1, size=2.7, color=NAVY) +
+  coord_flip() + scale_fill_viridis_c(option="viridis", guide="none", end=.92) +
+  scale_y_continuous(expand=expansion(c(0,.12))) +
+  labs(title="20 provinces: served anaemia patient rate per 100,000 members", subtitle="Unit: served patients / 100,000 JKN members (general membership denominator proxy)",
+       x=NULL, y="Per 100,000 members", caption=CAP) + th()
+addXL("K_served_rate_prov", A$served_rate_prov)
+```
+
+```{r}
+#| label: tbl-provrate
+#| tbl-cap: "Patients served per 100,000 members, twenty provinces with the highest proportion. Unit: patients, weighted, and patients per 100,000 weighted members, cumulative over 2015 to 2024"
+# Table: Table K1. Served anaemia rate per 100,000 members (20 provinces).
+# Reads A$served_rate_prov; writes nothing.
+A$served_rate_prov |> slice_head(n=20) |> transmute(Province=prov_name, Island=relab(island, ISLAND_LAB),
+  `Served patients (weighted)`=fmt(an_wt), `Per 100,000 members`=fmt(rate_per100k)) |>
+  gt() |> gfmt() |> tab_header(title="Table K1. Served anaemia rate per 100,000 members (20 provinces)") |> tab_source_note(CAP)
+```
+
+*Note.* The denominator is the weighted membership file of the sample, a proxy for the members of the province. Papua has the lowest proportion and appears in @tbl-deserts, outside the twenty provinces in the table. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+```{r}
+#| label: fig-deserts
+#| fig-cap: "**Papua has the lowest proportion of members served, and the province with the highest proportion has nearly three times the proportion of Papua.** Twelve provinces with the lowest weighted patients ever served per 1,000 weighted members. Unit: patients per 1,000 members, cumulative over 2015 to 2024. Companion: @tbl-deserts. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 5.2
+# Figure: Anaemia service deserts: 12 provinces with the lowest served rate per 1,000 members.
+# Reads A$served_rate_prov; adds sheet K_deserts to outputs/anemia_jkn_tables.xlsx.
+srdes <- A$served_rate_prov |>
+  dplyr::filter(!grepl("diketahui|unknown", prov_name, ignore.case=TRUE), rate_per100k>0) |>
+  mutate(per1000=rate_per100k/1e2, ratio=max(rate_per100k)/rate_per100k) |>
+  arrange(rate_per100k) |> slice_head(n=12)
+ggplot(srdes, aes(reorder(prov_name, -per1000), per1000, fill=per1000)) +
+  geom_col(width=.72) +
+  geom_text(aes(label=format(round(per1000,1),nsmall=1)), hjust=-0.15, size=2.9, color=NAVY) +
+  coord_flip() + scale_fill_viridis_c(option="magma", guide="none", end=.9, direction=-1) +
+  scale_y_continuous(expand=expansion(c(0,.14))) +
+  labs(title="Anaemia service deserts: 12 provinces with the lowest served rate per 1,000 members",
+       subtitle="Unit: served anaemia patients / 1,000 provincial JKN members (general-population denominator)",
+       x=NULL, y="Served per 1,000 members", caption=CAP) + th()
+addXL("K_deserts", srdes)
+```
+
+```{r}
+#| label: tbl-deserts
+#| tbl-cap: "Twelve provinces with the lowest proportion of members served. Unit: patients, weighted; members, weighted; patients per 1,000 members; ratio to the best province"
+# Table: Table K2c. Anaemia service deserts (12 lowest provinces, E3).
+# Reads the objects made in the previous chunk; writes nothing.
+srdes |> transmute(Province=prov_name, Island=relab(island, ISLAND_LAB), `Served (weighted)`=fmt(an_wt),
+  `JKN members (weighted)`=fmt(genpop_wt), `Per 1,000`=format(round(per1000,1),nsmall=1),
+  `Ratio vs best`=format(round(ratio,1),nsmall=1)) |>
+  gt() |> gfmt() |> tab_header(title="Table K2c. Anaemia service deserts (12 lowest provinces, E3)") |>
+  tab_source_note("Denominator = provincial general JKN members; ratio = best province / this province.")
+```
+
+*Note.* The denominator is the weighted members of the province in the membership file, and the ratio divides the highest provincial rate by each province's rate. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+### Membership segments {#sec-rq8-segments}
+
+**Self-paying members (PBPU) have the highest proportion served, `r N$ses_pbpu$text` per 1,000 members, then non-workers (`r N$ses_bp$text`), formal-sector employees (`r N$ses_ppu$text`) and the two subsidised segments (`r N$ses_apbn$text` for the central government and `r N$ses_apbd$text` for regional governments).** The proportion of the self-paying segment is `r N$icl$text` times the simple mean of the two subsidised segments (`r N$icl_pbi$text` per 1,000), and the proportion of all unsubsidised members (`r N$icl_nonpbi$text` per 1,000) is `r N$icl_agg$text` times the weighted mean of the two subsidised segments (`r N$pbi_w$text` per 1,000) (@fig-ses, @tbl-ses, @fig-icl). The gradient runs opposite to the poverty of the groups, and the pattern is that of the inverse care law [@hart1971]. The claims cannot separate need from enrolment: self-paying members may enrol when symptoms appear, and subsidised members may use services that file claims less often, so the gradient describes recorded service use, not need.
+
+```{r}
+#| label: fig-ses
+#| fig-cap: "**The proportion of members served is highest among self-paying members and non-workers and lowest among the two subsidised segments.** Weighted patients ever served per 1,000 weighted members of the segment, by membership segment. Unit: patients per 1,000 members, cumulative over 2015 to 2024. Companion: @tbl-ses. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 4.8
+# Figure: Served anaemia rate by membership segment.
+# Reads A$ses_gradient; adds sheet K_ses_gradient to outputs/anemia_jkn_tables.xlsx.
+sg <- A$ses_gradient
+ggplot(mutate(sg, segmen=relab(segmen, SEG_LAB1)), aes(reorder(segmen, rate_per1000), rate_per1000, fill=pbi)) + geom_col(width=.62) +
+  geom_text(aes(label=rate_per1000), hjust=-0.12, size=3, color=NAVY) +
+  coord_flip() + scale_fill_manual(values=c("PBI (disubsidi)"=AMBER,"Non-PBI"=BLUE), name=NULL, labels=PBI_LAB) +
+  scale_y_continuous(expand=expansion(c(0,.16))) +
+  labs(title="Served anaemia rate by membership segment", subtitle="Unit: served patients / 1,000 segment members",
+       x=NULL, y="Per 1,000 members", caption=CAP) + th()
+addXL("K_ses_gradient", sg)
+```
+
+```{r}
+#| label: tbl-ses
+#| tbl-cap: "Patients served per 1,000 members, by membership segment. Unit: patients, weighted, and patients per 1,000 weighted members, cumulative over 2015 to 2024"
+# Table: Table K2. Socio-economic gradient of served rate.
+# Reads the objects made in the previous chunk; writes nothing.
+sg |> transmute(Segment=relab(segmen, SEG_LAB1), `Category`=relab(pbi, PBI_LAB), `Patients (weighted)`=fmt(an_wt), `Per 1,000 members`=rate_per1000) |>
+  gt() |> gfmt() |> tab_header(title="Table K2. Socio-economic gradient of served rate") |>
+  tab_source_note("Served rate per segment reflects a mixture of disease burden and access; read alongside the community prevalence gradient (rural/urban) in the Treatment Gap section.")
+```
+
+*Note.* A segment's rate combines the burden of disease, access and how members enrol. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+```{r}
+#| label: fig-icl
+#| fig-cap: "**The self-paying members are served more often than the subsidised members, the pattern of the inverse care law.** Weighted patients ever served per 1,000 weighted members, by segment, with the subsidised segments in a separate colour. Unit: patients per 1,000 members, cumulative over 2015 to 2024. Source: BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15."
+#| fig-height: 4.4
+# Figure: Unit: served anaemia patients / 1,000 segment members | the subsidised poor (PBI) are served LESS than self-paying members.
+# Reads A$ses_gradient; adds sheet K_icl to outputs/anemia_jkn_tables.xlsx.
+sgi <- A$ses_gradient |> mutate(seg_en=relab(segmen, SEG_EN_ICL))
+ggplot(sgi, aes(reorder(seg_en, rate_per1000), rate_per1000, fill=pbi)) + geom_col(width=.62) +
+  geom_text(aes(label=format(round(rate_per1000,2),nsmall=2)), hjust=-0.12, size=3, color=NAVY) +
+  coord_flip() + scale_fill_manual(values=c("PBI (disubsidi)"=AMBER,"Non-PBI"=BLUE), name=NULL,
+    labels=PBI_LAB) +
+  scale_y_continuous(expand=expansion(c(0,.16))) +
+  labs(title=sprintf("Inverse care law: PBPU served rate %.2f vs PBI mean %.2f per 1,000 = %.2fx", pbpu_rate, pbi_mean, icl_ratio),
+       subtitle="Unit: served anaemia patients / 1,000 segment members | the subsidised poor (PBI) are served LESS than self-paying members",
+       x=NULL, y="Per 1,000 members", caption=CAP) + th()
+addXL("K_icl", sgi)
+```
+
+**Among the patients, the share ever admitted ranges from `r N$adm_min$text` among formal-sector employees to `r N$adm_max$text` among non-workers. The association between the segment and admission is `r N$cramer_word$text` (chi-square `r N$chi2$text`, Cramér's V `r N$cramer$text`).** The share ever admitted is `r N$adm_pbpu$text` in the self-paying segment and `r N$adm_apbn$text` and `r N$adm_apbd$text` in the subsidised segments (@tbl-sesgrad). The test describes the sample using unweighted counts. The concentration index of the served rate over the five segments is `r N$ci$text`, so service use is concentrated slightly among segments of higher income in the assumed order. The index measures the segments, not wealth, because claims carry no household wealth.
+
+```{r}
+#| label: tbl-sesgrad
+#| tbl-cap: !expr 'sprintf("Share of the patients ever admitted, by membership segment. Unit: per cent of the weighted patients, and patients in the sample. Chi-square %s, Cramer V %s", formatC(chi$statistic, format = "f", digits = 0, big.mark = ","), formatC(cramv, format = "f", digits = 3))'
+# Table K2d: share of anaemia patients ever admitted by membership segment, with a chi-square test and Cramer V.
+# Reads the patient table pt (A$pt); adds sheet K_ses_gradient_admit to outputs/anemia_jkn_tables.xlsx.
+seg_inp |> transmute(Segment=seg_en, Sample=fmt(n), `% ever inpatient`=format(round(pct_inp,1),nsmall=1)) |>
+  gt() |> gfmt() |>
+  tab_header(title=sprintf("Table K2d. SES gradient: %% of anaemia patients ever admitted (I5) | chi2=%.0f, p=%s, Cramer V=%.3f",
+    chi$statistic, sprintf("%.0e", chi$p.value), cramv)) |>
+  tab_source_note("Unweighted chi-square test (weighted % shown); small Cramer V = weak gradient among the already-diagnosed.")
+addXL("K_ses_gradient_admit", seg_inp)
+```
+
+*Note.* The test compares the unweighted counts of patients ever admitted across the five segments, and a small value of Cramér's V means a weak association. The segments follow the income order assumed by the concentration index. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024.

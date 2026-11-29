@@ -1,0 +1,60 @@
+## A.5 Code map {.unnumbered #sec-app-codemap}
+
+`r run_info()`
+
+@tbl-code-map lists every file of the analysis folder, what the file does, what the file reads and what the file writes. The render needs no database and no password. The extraction of the rows (R/00_extract.R) and of the haemoglobin columns of the surveys (R/00b_extract_riskesdas.R) was run once, because the first needs read access to the database of the sample and the second reads the survey files of the Dataverse; the cleaning and every table run from the extracted rows in data/.
+
+```{r}
+#| label: tbl-code-map
+#| tbl-cap: "Code map of the analysis folder"
+# Every file of the paper, what it does, what it reads and what it writes. Reads nothing; writes nothing.
+tab(data.frame(
+  File = c("report_anemia_EN.qmd, sections/p01 to p11", "R/00_extract.R", "R/00b_extract_riskesdas.R", "R/01_clean.R", "R/02_tables.R", "R/02b_riskesdas.R", "R/04_setup.R", "R/05_load.R", "R/06_house.R", "R/07_text_helpers.R",
+           "R/08_equity.R", "R/09_framework.R", "R/10_checks.R", "R/11_numbers.R", "R/12_workbook.R", "R/13_check_edition5.R", "R/arc_equity.R, R/arc_map.R, R/arc_style.R", "R/arc_report_quarto.css, R/_arc/arc-report.scss, R/mobile_toc.html, R/apa.csl",
+           "_quarto.yml, R/inline_css.R", "references.bib", "data/exhibit_map.csv", "data/frozen/edition5/anemia_jkn_tables.xlsx", "anemia_jkn_aggregates.rds and anemia_riskesdas.rds", "geo/"),
+  `What it does` = c(
+    "The paper: runs the steps below in order, draws the exhibits and writes the text",
+    "Copies the raw rows of the BPJS Kesehatan sample out of the database (read only) into data/",
+    "Copies the haemoglobin columns of the surveys of 2023 and 2018 out of the Dataverse (read only) into data/",
+    "Cleaning: the case definition, the hospital and primary-care contacts, the patients and the comparison membership; the decisions are at the top of the file",
+    "Computes every table of the analysis into the list A",
+    "Computes the community prevalence of anaemia from measured haemoglobin into the list RK",
+    "Checks the packages, sets the options and the ARC style",
+    "Runs R/01, R/02 and R/02b in order",
+    "Chart colours, English labels, chart without a title, number formats and the helper of the exhibits",
+    "Number register, table helper and run information",
+    "Rates by segment, inverse care law ratio, concentration index, chi-square test and the arithmetic checks",
+    "The conceptual diagram",
+    "Checks and sensitivity of five choices of the analysis",
+    "Registers every number quoted in the text, with the external figures and their sources",
+    "Companion workbook and csv files of the numbers behind the exhibits",
+    "Optional check, not run by the render: compares the workbook with the workbook of the edition of 15 October 2026",
+    "The equity method locked by ARC, the province map and the chart and table style",
+    "Page style, contents panel, phone layout and reference style",
+    "Quarto project: options of the page and the step that inlines the theme stylesheets after rendering",
+    "The sources cited in the text, each checked against PubMed, Crossref or the publisher record",
+    "Where each exhibit of the earlier edition is now",
+    "The workbook of the edition of 15 October 2026, kept for the comparison of the numbers",
+    "The aggregate tables of the earlier engine; kept at the root because the manuscript build reads the files there; the paper does not read them",
+    "Boundaries of the provinces used by the map"),
+  Reads = c("The files below", "The BPJS Kesehatan sample in the database; the password comes from the environment variable PGPASSWORD", "The survey files of the Dataverse through the variable ARC_DATAVERSE",
+            "data/*.rds", "Objects of R/01", "data/ski2023_hb.rds and data/riskesdas2018_hb.rds", "Nothing", "R/01, R/02 and R/02b", "R/arc_style.R", "Nothing", "Lists A and pt and R/arc_equity.R", "Nothing", "Objects of R/05 and data/",
+            "Lists A, RK and CK and the objects of R/08", "The list XL of the exhibits", "outputs/anemia_jkn_tables.xlsx and data/frozen/edition5/", "Nothing", "Nothing", "Nothing", "Nothing", "Nothing", "Nothing", "Nothing", "Nothing"),
+  Writes = c("report_anemia_EN.html", "data/*.rds and data/EXTRACT_LOG.md", "data/ski2023_hb.rds and data/riskesdas2018_hb.rds", "Nothing", "Nothing", "Nothing", "Empty folders under outputs/", "Nothing", "Nothing",
+             "outputs/\\_numbers.csv at the end of the render", "Nothing", "Nothing", "outputs/tables/check\\_*.csv", "outputs/\\_numbers.csv", "outputs/anemia\\_jkn\\_tables.xlsx and outputs/tables/*.csv", "Nothing", "Nothing", "Nothing", "The inlined html",
+             "Nothing", "Nothing", "Nothing", "Nothing", "Nothing"),
+  check.names = FALSE))
+```
+
+*Note.* All paths are relative to the analysis folder. No step of the render writes to the data archive or to a database. *Source:* this study.
+
+```{r}
+#| label: code-listing
+#| results: asis
+# Print every script of the pipeline as a folded code block, so that readers see the code that made the numbers. Reads the scripts of R/; writes nothing.
+cat("\n**The scripts that make the numbers follow, folded, in the order in which the scripts run.**\n\n")
+for (f in c("R/00_extract.R", "R/00b_extract_riskesdas.R", "R/01_clean.R", "R/02_tables.R", "R/02b_riskesdas.R", "R/04_setup.R", "R/05_load.R", "R/06_house.R", "R/07_text_helpers.R", "R/08_equity.R",
+            "R/arc_equity.R", "R/09_framework.R", "R/10_checks.R", "R/11_numbers.R", "R/12_workbook.R", "R/13_check_edition5.R")) {
+  cat("<details><summary>", f, "</summary>\n\n```r\n", paste(readLines(f), collapse = "\n"), "\n```\n\n</details>\n\n", sep = "")
+}
+```

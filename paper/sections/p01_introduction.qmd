@@ -1,0 +1,45 @@
+# Introduction {#sec-intro}
+
+## Anaemia and the groups at risk {#sec-intro-burden}
+
+Anaemia is among the world's most common health conditions. The Global Burden of Disease Study estimated that anaemia affected `r N$gbd_all$text` of the world population in 2021, or `r N$gbd_cases$text` billion people, with children younger than five years and women affected most [@gbd2021anaemia]. A pooled analysis of national surveys found that `r N$stev_child$text` of children aged 6 to 59 months and `r N$stev_women$text` of non-pregnant women aged 15 to 49 years were anaemic in 2019 [@stevens2022]. Iron deficiency is the most common single cause, and chronic disease, blood loss, infection and inherited disorders of the red blood cell account for much of the remainder [@kassebaum2014; @camaschella2015; @pasricha2021].
+
+In Indonesia, the Basic Health Research of 2018 (Riskesdas) measured haemoglobin in a national sample, and the Indonesia Health Survey of 2023 (SKI) repeated the measurement [@riskesdas2018; @ski2023]. Anaemia prevalence in Indonesia has stayed high for decades, with causes ranging from poor diet and blood loss to infection and inherited blood disorders [@lukito2020; @priliani2025]. Evidence on the causes of anaemia among adolescents in Indonesia remains incomplete [@vanzutphen2021].
+
+Anaemia is also a marker of other disease. Chronic inflammation, kidney disease, cancer and bleeding from the digestive tract each lower haemoglobin concentration, so patients admitted to hospital for another condition often also have a diagnosis of anaemia [@weiss2005; @gaskell2008]. Severe anaemia in pregnancy raises the risk of maternal death [@daru2018]. Anaemia in hospital claims therefore records two different things: an uncorrected nutritional problem and the effect of another disease.
+
+## The national insurance scheme and the claims recorded {#sec-intro-jkn}
+
+The national insurance scheme, *Jaminan Kesehatan Nasional* (JKN), is Indonesia's route to universal health coverage and pays for primary care and hospital services [@agustina2019]. BPJS Kesehatan administers JKN and releases claims from a sample of members for research [@fatimah2025]. Hospital claims record each admission and outpatient visit, including the diagnosis, length of stay and amount paid; claims also record each primary-care contact. The membership file records each member's segment, residence and year of death.
+
+Claims record contacts only when a service files a claim. The claims do not record the haemoglobin value, the iron tablets dispensed or the cause of the anaemia. A member who is never tested, and a member who is tested but not coded, are absent. Claims analysis therefore describes anaemia among patients served by JKN. Claims analysis does not describe anaemia in the community, and the number of patients served is a lower bound of the burden.
+
+Little is known from JKN claims about how many patients with iron-deficiency and nutritional anaemia the scheme serves, who the patients are, where the patients are treated, how the patients fare in hospital and what the care costs. Haemoglobin measurements from the national surveys show the community burden for comparison with claims.
+
+## Research questions {#sec-rq}
+
+The paper asks eight research questions (@tbl-rq). The first describes the number of patients served and how the number has grown. The second describes the patient profile. The third compares patients served with anaemia measured in the community. The fourth describes where anaemia is recorded, in primary care or in hospital, and after which referral. The fifth covers hospital care, severity and deaths. The sixth describes other diseases among the patients, the seventh describes spending, and the eighth examines equity in patients served across membership segments, islands and provinces. The framework in @sec-framework explains what each question is expected to show in claims and why.
+
+```{r}
+#| label: tbl-rq
+#| tbl-cap: "Research questions and the evidence used for each"
+# Table of the eight research questions with the section of the Results that answers each. Reads nothing; writes nothing.
+rq <- data.frame(
+  RQ = paste0("RQ", 1:8),
+  `Research question` = c(
+    "How many patients with a nutritional-anaemia diagnosis does JKN serve each year, and how has the number changed from 2015 to 2024?",
+    "Who are the patients by age, sex, membership segment and ward class, and how many are women of reproductive age or children under five?",
+    "How wide is the gap between the anaemia measured in the community and the anaemia recorded in claims?",
+    "Where is the anaemia recorded: in primary care, in hospital outpatient clinics or in admissions, and after which referral?",
+    "What hospital care do the patients receive, how severe is the anaemia that reaches hospital, and how many patients die?",
+    "Which other diseases do the patients carry, and how many?",
+    "What do the anaemia claims cost JKN, on which claims, and how concentrated is the spending?",
+    "Are the patients served equally across membership segments, islands and provinces?"),
+  `Evidence in Chapter 5` = c("@sec-rq1", "@sec-rq2", "@sec-rq3", "@sec-rq4", "@sec-rq5", "@sec-rq6", "@sec-rq7", "@sec-rq8"),
+  check.names = FALSE)
+tab(rq)
+```
+
+*Note.* Nutritional anaemia is defined by codes D50 (iron-deficiency anaemia) and D64 (other anaemias) in the tenth revision of the International Classification of Diseases (ICD-10) [@whoicd10]. *Source:* this study.
+
+The estimates describe patients and contacts in the regular sample and are weighted to the national projection of JKN members unless a sample count is specified. The paper does not estimate the incidence or the prevalence of anaemia in Indonesia.

@@ -1,0 +1,106 @@
+# Appendix {.unnumbered}
+
+## A.1 Data checks and choices of the analysis {.unnumbered #sec-app-checks}
+
+Four checks show how a different definition would change four choices in the analysis.
+
+**The main diagnosis field in hospital claims is empty before 2017, and using the first filled diagnosis field would add patients and cost in every year.** The first filled field is the first non-empty field in a claim among FKL15A, FKL16, FKL17A and FKL18. Using the first filled field, `r N$prim_pts_new$text` patients would have anaemia as the main diagnosis, compared with `r N$prim_pts_old$text` using FKL15A alone. The series would start in 2015, and the verified amount would be `r N$prim_cost_new$text` compared with `r N$prim_cost_old$text` (@tbl-check-primary). The paper's tables retain FKL15A.
+
+```{r}
+#| label: tbl-check-primary
+#| tbl-cap: "Patients and amount verified for claims with anaemia as the main diagnosis: the field FKL15A alone and the first filled diagnosis field. Unit: patients, weighted; IDR billion, weighted"
+# Table: Main diagnosis by FKL15A and by the first filled field. Reads the checks of R/10_checks.R; writes outputs/tables/check_prim.csv.
+tab(CK$prim, format.args = list(big.mark = ","), digits = 2)
+```
+
+*Note.* Blank cells under FKL15A indicate years when the field is empty. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+**The package marker flags claims for a group of red blood cell disorders, while claims naming a transfusion make up a small share of flagged claims.** Of `r N$tf_flag$text` flagged claims, `r N$tf_rbc$text` belong to a group of red blood cell disorders other than sickle cell crisis, `r N$tf_other$text` belong to other groups whose names contain the word for blood, and `r N$tf_strict$text` name a transfusion procedure (@tbl-check-blood). In the national projection, claims naming a transfusion rose from `r N$tfy17$text` in 2017 to `r N$tfy24$text` in 2024.
+
+```{r}
+#| label: tbl-check-blood
+#| tbl-cap: "Hospital claims with a blood-related package and hospital claims with a transfusion package, by year. Unit: claims, weighted and in the sample"
+# Table: Claims with a blood-related package and claims with a transfusion package, by year. Reads the checks of R/10_checks.R; writes outputs/tables/check_tf_year.csv.
+tab(CK$tf_year, format.args = list(big.mark = ","))
+```
+
+*Note.* A claim counts as a transfusion package if the package text contains the word for transfusion. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024; weighted by PSTV15.
+
+**The count of groups of other conditions places patients with a missing total in the group of three or more.** For `r N$h2_na$text` of the `r N$h2_n$text` hospital patients, all claims were blank in at least one of the five groups. The tables of the paper count patients with a missing total as three or more (@tbl-check-h2). Counting a missing total as none puts `r N$h2_3_new$text` patients in the group of three or more, compared with `r N$h2_3_old$text`.
+
+```{r}
+#| label: tbl-check-h2
+#| tbl-cap: "Number of groups of other conditions per hospital patient: the count of the tables of the paper, with a missing total placed in the group of three or more, and the count with a missing total counted as none. Unit: patients in the sample"
+# Table: Number of comorbid groups, earlier count and corrected count. Reads the checks of R/10_checks.R; writes outputs/tables/check_h2.csv.
+tab(CK$h2[1:4, ], format.args = list(big.mark = ","))
+```
+
+*Note.* In the paper's tables, the group of three or more includes patients with a missing total. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024.
+
+**The referral figures cover all hospital claims of cohort patients, and the share with a referral number is lower among claims with the code.** Of the `r N$ref_claims_all$text` hospital claims of cohort patients in the referral tables, `r N$ref_claims_hit$text` carry the code (@tbl-check-referral). Among inpatient claims with the code and a recorded origin, `r N$geo_hit_same$text` recorded care in the district of the referring facility, and `r N$refr_hit_hosp$text` of recorded referring facilities were hospitals.
+
+```{r}
+#| label: tbl-check-referral
+#| tbl-cap: "Share of hospital claims with a referral number from primary care: all hospital claims of the cohort patients and the claims with the code. Unit: per cent of claims"
+# Table: Referral number by scope of the claims. Reads the checks of R/10_checks.R; writes outputs/tables/check_ref_scope.csv.
+tab(CK$ref_scope, digits = 1)
+```
+
+*Note.* The referral number was not recorded in 2015 and 2016. *Source:* BPJS Kesehatan Sample Data, regular sample, 2015-2024.
+
+## A.2 Corrections of this edition {.unnumbered #sec-app-corrections}
+
+Every number of the tables of the earlier edition is unchanged, and `r N$n_corr$text` statements and labels are corrected. @tbl-corrections gives each item in the earlier edition and in this edition. The data checks that size four choices of the analysis are in @sec-app-checks.
+
+```{r}
+#| label: tbl-corrections
+#| tbl-cap: "Statements and labels that changed in this edition against the earlier edition"
+# Table of the corrections, earlier edition to this edition. Reads the register of numbers (R/11_numbers.R); writes nothing.
+tab(data.frame(
+  Item = c("Highlights: patients with a transfusion claim", "Highlights: the denominator of the share with a transfusion claim", "Cost of anaemia as the main diagnosis: the period",
+           "Table of subtypes (earlier Table A3): the title and the note", "Tables of referral (earlier Figures and Tables G1 and G2): the scope",
+           "Inverse care law figure: the mean of the subsidised segments", "Urban and rural prevalence: the wording", "Anaemia as an ambulatory care sensitive condition",
+           "Causal chain and cost of upstream prevention", "Labels of the exhibits"),
+  `Earlier edition` = c(paste0(N$tf_pts_share_all$text, " of the hospital patients received a transfusion claim, a marker of severe anaemia"), "The share divides by all patients, including patients seen only in primary care, and is called a share of hospital patients",
+                        "IDR 4.7 trillion for 2015 to 2024", "Anaemia subtypes by four-character code, and a note that D64.9 dominates", "Referral of anaemia claims",
+                        paste0("The title prints the weighted mean of the subsidised segments (", N$pbi_w$text, ") beside the ratio of ", N$icl$text, ", which divides by the simple mean"),
+                        "Anaemia is distributed evenly across urban and rural areas", "Anaemia is a classic ambulatory care sensitive condition",
+                        "Every rupiah of upstream prevention avoids costly downstream escalation", "Some labels in Indonesian or abbreviated (WUS, rb, Publik, Dalam kab/kota)"),
+  `This edition` = c(paste0(N$tf_pts_share_all$text, " of all patients have a claim with a blood-related package; the package names a transfusion for ", N$tf_strict_pts_share$text, " of the hospital patients; the marker is not a measure of severity"),
+                     paste0(N$tf_pts_share$text, " of the hospital patients and ", N$tf_pts_share_all$text, " of all patients"), paste0(N$cost_prim_tril$text, " for 2017 to 2024, because the main diagnosis is empty in 2015 and 2016"),
+                     "Anaemia subtypes of the main diagnosis; the field holds three characters; the four-character codes are described for primary care", "All hospital claims of the cohort patients; the claims with the code only are shown in Table A.4",
+                     paste0("The text gives both: ", N$icl$text, " times the simple mean of ", N$icl_pbi$text, " and ", N$icl_agg$text, " times the weighted mean of ", N$pbi_w$text),
+                     paste0("The prevalence is ", N$urb_u$text, " in urban and ", N$urb_r$text, " in rural areas"), "Lists of such conditions differ across studies; the figure is a proxy",
+                     "Removed; the paper makes no claim of cost avoided", "English labels"),
+  check.names = FALSE))
+```
+
+*Note.* The counts behind the statements are in the tables of @sec-rq5, @sec-rq6 and @sec-rq7. The corrected statements are text and labels, and no table has a changed number. *Source:* this study.
+
+## A.3 Where the exhibits of the earlier edition went {.unnumbered #sec-app-map}
+
+Every exhibit of the earlier edition appears in this edition, and @tbl-exhibit-map gives the place of each exhibit. The numbers behind each exhibit are in the outputs folder and in the companion workbook.
+
+```{r}
+#| label: tbl-exhibit-map
+#| tbl-cap: "Exhibits of the earlier edition and where each is in this edition"
+# Table of the exhibits of the earlier edition and their place in this edition. Reads data/exhibit_map.csv; writes nothing.
+em <- read.csv("data/exhibit_map.csv", stringsAsFactors = FALSE)
+ref <- function(x) vapply(strsplit(x, " and ", fixed = TRUE), function(p) paste(ifelse(grepl("^(fig|tbl|sec)-", p), paste0("@", p), p), collapse = " and "), "")
+tab(data.frame(`Exhibit of the earlier edition` = em$title, `This edition` = ref(em$edition6_label), check.names = FALSE))
+```
+
+*Note.* The conceptual diagram, the tables of the research questions, the assumptions, the hypotheses, the checks, the corrections, the code map and the revision history are new in this edition. *Source:* this study.
+
+## A.4 Inputs of the paper and the checks of the inputs {.unnumbered #sec-app-qa}
+
+```{r}
+#| label: tbl-qa
+#| tbl-cap: "Arithmetic checks of the tables of the analysis"
+# Table: arithmetic consistency checks (strata sum = cohort, Table 1 columns sum to 100, Pareto monotone). Reads the objects of R/08_equity.R; adds sheet M_qa to the workbook.
+tab(qa_tbl)
+addXL("M_qa", qa_tbl)
+```
+
+*Note.* All `r N$n_qa$text` checks passed, and the render stops when a check fails. *Source:* this study.
+

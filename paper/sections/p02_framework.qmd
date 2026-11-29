@@ -1,0 +1,22 @@
+# Conceptual framework and hypotheses {#sec-framework}
+
+A person with anaemia appears in claims only when tested, the diagnosis is coded and a covered service files a claim (@fig-framework). Claims therefore reflect four types of information, namely primary-care contacts with the code, hospital outpatient visits and admissions with the code, the amount verified for each claim, and deaths recorded in hospital or in the membership file. Claims do not record the haemoglobin value, the iron tablets dispensed or the cause of the anaemia. The hypotheses state what to expect in claims if the pathway in @sec-intro describes how JKN provides care for anaemia. Each hypothesis specifies where the pattern would appear. The hypotheses were written after earlier results from the same data were seen, and the paper tests each hypothesis by describing the sample.
+
+```{r}
+#| label: fig-framework
+#| fig-cap: "**Conceptual framework: from anaemia in the community to a record in JKN claims, what the claims record at each step and what lies outside the claims.** The diagram is conceptual and no arrow was estimated. The tags above each step show the hypotheses H1 to H5 that the step carries, and the hypotheses are stated in the text of @sec-framework. Source: framework developed for this paper from the literature cited in @sec-intro."
+#| fig-width: 9
+#| fig-height: 5
+# Conceptual diagram of the pathway; uses no data. Reads R/09_framework.R; writes nothing.
+f_framework()
+```
+
+**Claims are expected to record a small fraction of the anaemia measured in the community (H1).** Anaemia is common in the community, and some people with anaemia may never be tested [@stevens2022; @gbd2021anaemia]. The number of women of reproductive age with measured anaemia is therefore expected to exceed by a wide margin the number of women of the same age with an anaemia diagnosis in claims. Anaemia is also expected to be rarely coded as the main diagnosis of a hospital claim because anaemia usually accompanies another reason for care [@weiss2005].
+
+**Women of reproductive age, young children and older adults are over-represented among the patients (H2).** Women lose iron through menstruation and pregnancy, young children need iron for growth, and anaemia becomes more common with age [@stevens2022; @gaskell2008; @camaschella2015]. Women, young children and older adults are therefore expected to hold a larger share of the patients than of the members of JKN.
+
+**Anaemia is recorded mostly in hospital, and primary care records few contacts with the diagnosis (H3).** Primary-care facilities receive capitation payments, so a coded diagnosis adds no payment [@fatimah2025]. Patients are therefore expected to appear mostly in hospital claims, and recorded referrals from primary care are expected to account for a minority of hospital claims.
+
+**Anaemia in hospital claims accompanies other disease, and the spending and the deaths follow the other disease (H4).** Kidney disease, cancer, bleeding from the digestive tract, pregnancy and chronic inflammation are recognised causes of anaemia [@kassebaum2014; @weiss2005; @daru2018]. Most hospital claims with the code are therefore expected to carry another condition as the main diagnosis, and the cost and the deaths of the claims are expected to be driven by the other condition. The amount verified for claims with the code in any position is expected to exceed the amount for claims with the code as the main diagnosis by a wide margin.
+
+**The rate of patients served differs by membership segment and by province in a pattern that follows access and enrolment more than need (H5).** Access to care differs across groups with the same need, and members who pay their own contribution may enrol when symptoms appear [@hart1971]. The rate of patients served is therefore expected to differ across the membership segments and the provinces, and the difference is expected not to match the prevalence measured in the community.

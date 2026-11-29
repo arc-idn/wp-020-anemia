@@ -1,0 +1,22 @@
+## A.6 Revision history {.unnumbered #sec-app-history}
+
+```{r}
+#| label: tbl-history
+#| tbl-cap: "Editions of the report and what changed in each edition"
+# Formal revision history of the report. Reads nothing; writes nothing.
+tab(data.frame(
+  Edition = 1:8,
+  Date = c("21 June 2026", "3 July 2026", "21 July 2026", "8 September 2026", "15 October 2026", "19 November 2026", "24 November 2026", "26 November 2026"),
+  `What changed` = c(
+    "First edition.",
+    "Category labels in English throughout; participant-characteristics table added.",
+    "Executive summary and units-of-analysis text rewritten; cost headline restated for anaemia as a main diagnosis.",
+    "Rendered from the deposited analysis bundle, so the code that made each number is shown with the number; estimates unchanged from the earlier edition.",
+    "Cleaning and analysis re-run from the data in the project folder; house layout with section questions. The cohort-flow step for the main diagnosis was corrected to count patients with the code in the main diagnosis field (10,782).",
+    paste0("Rewritten as a paper with an abstract, eight research questions, a framework with five hypotheses, a data and a methods chapter, results by question, a discussion, data still required, answers to the questions, ", N$n_refs$text, " checked references and an appendix; all ", N$n_exh$text, " exhibits kept and no number changed; statements and labels corrected (Appendix A.1); five choices of the analysis sized in Appendix A.1; English labels."),
+    "Reader language: builder terms and references to builder appendices removed from the reader's text; no number changed.",
+    "English wording revised throughout under the ARC Editorial Standard (substantive prose edit). Numbers, exhibits and pages unchanged."),
+  check.names = FALSE))
+```
+
+*Note.* The first edition is the edition of the Research Hub card. *Source:* this study.

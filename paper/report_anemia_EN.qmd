@@ -1,0 +1,115 @@
+---
+title: "Iron-Deficiency and Nutritional Anaemia in National Health Insurance, 2015-2024"
+subtitle: "Patients served, the gap against measured haemoglobin, hospital care, cost and equity, in the BPJS Kesehatan sample of national health insurance claims"
+author: "ARC Research Center, Non-Communicable Diseases"
+date: "2026-11-26"
+date-format: "D MMMM YYYY"
+pagetitle: "Iron-deficiency and nutritional anaemia in JKN, 2015-2024 | ARC Institute"
+---
+
+```{=html}
+<!--
+==============================================================================
+Iron-deficiency and nutritional anaemia in the National Health Insurance (JKN), 2015-2024  (canonical paper, English)
+
+HOW TO RUN IN RSTUDIO
+  1. Open "NCD-G-01.Rproj" (in the parent folder) in RStudio.
+  2. Open this file, analysis/report_anemia_EN.qmd, and press Render (or run quarto render report_anemia_EN.qmd in the analysis folder).
+     Output: analysis/report_anemia_EN.html. The numbers behind every exhibit go to analysis/outputs/tables/ (one csv for each), one workbook of
+     them to analysis/outputs/anemia_jkn_tables.xlsx, and the register of every number in the text to analysis/outputs/_numbers.csv.
+     The render cleans the rows in data/ and computes every table itself: no database and no password. It takes about one minute.
+
+FLOW
+  data/*.rds                 raw rows of the BPJS Kesehatan sample (made once by R/00_extract.R, which needs read access to the database) and the
+                             measured haemoglobin columns of the surveys of 2023 and 2018 (made once by R/00b_extract_riskesdas.R from the Dataverse,
+                             read only, through the variable ARC_DATAVERSE)
+  R/01_clean.R               cleaning: case definition, hospital and primary-care contacts, patients (the decisions are at the top of the file)
+  R/02_tables.R              every table of the analysis, kept in the list A
+  R/02b_riskesdas.R          community anaemia from measured haemoglobin, kept in the list RK
+  R/04_setup.R               packages, options, ARC style (R/arc_style.R)
+  R/05_load.R                runs 01, 02 and 02b
+  R/06_house.R               chart colours, English labels, chart without title, number formats, helper of the exhibits
+  R/07_text_helpers.R        number register of the text, table helper, run information
+  R/08_equity.R              rates by segment, inverse care law, concentration index (R/arc_equity.R), chi-square test, arithmetic checks
+  R/09_framework.R           the conceptual diagram
+  R/10_checks.R              checks and sensitivity of five choices of the analysis (Appendix A.1)
+  R/11_numbers.R             every number quoted in the text, registered once
+  R/12_workbook.R            companion workbook
+  sections/*.qmd             the chapters of the paper; references.bib and R/apa.csl the sources and their style
+  R/arc_map.R and geo/       province map and the boundaries of the provinces
+  outputs/                   everything the render writes
+==============================================================================
+-->
+```
+
+```{r}
+#| label: setup
+#| include: false
+# Setup of the render: stops unless the render runs in the analysis folder (Quarto runs the chunks of a document in the folder of the
+# document), then runs the steps of the paper in order. Reads data/ and R/; writes outputs/.
+stopifnot(file.exists("report_anemia_EN.qmd"))
+source(file.path("R", "04_setup.R"))             # step 4: packages, options, ARC style
+source(file.path("R", "05_load.R"))              # step 5: cleaning and tables (lists A and RK, patients pt)
+source(file.path("R", "06_house.R"))             # step 6: chart colours, English labels, chart without title, number formats
+source(file.path("R", "07_text_helpers.R"))      # step 7: number register, table helper, run information
+source(file.path("R", "08_equity.R"))            # step 8: equity measures and arithmetic checks
+source(file.path("R", "09_framework.R"))         # step 9: the conceptual diagram
+source(file.path("R", "10_checks.R"))            # step 10: checks and sensitivity of five choices of the analysis
+source(file.path("R", "11_numbers.R"))           # step 11: every number quoted in the text, registered once
+source(file.path("R", "12_workbook.R"))          # step 12: companion workbook
+knitr::opts_chunk$set(dev = "svglite", fig.ext = "svg", fig.align = "center", out.width = "100%")   # vector figures
+```
+
+::: {.edition-line}
+**Edition 8, 26 November 2026.**
+
+**Author and analysis:** ARC Research Center, Non-Communicable Diseases.
+:::
+
+# Abstract {.unnumbered}
+
+**Background.** Anaemia affected `r N$gbd_all$text` of the world population in 2021 [@gbd2021anaemia]. The Indonesia Health Survey of 2023 measured low haemoglobin in `r N$ski_all$text` of Indonesia's population [@ski2023]. The national health insurance scheme, *Jaminan Kesehatan Nasional* (JKN), covers most of the population. Little is known from JKN claims about the number and profile of patients served with a diagnosis of iron-deficiency or nutritional anaemia, where the diagnosis is recorded, hospital care, cost or differences between members. The study described nutritional anaemia in JKN claims from 2015 to 2024. Eight research questions covered the patient count and profile, the gap between claims and anaemia measured in the community, the care pathway, hospital care and deaths, other diseases, cost and equity.
+
+**Methods.** The analysis used the regular sample of the BPJS Kesehatan Sample Data, weighted to national projections. The sample included `r N$n_pat$text` patients with a claim coded D50 or D64 (`r N$n_hosp_pts$text` in hospital and `r N$n_fktp_pts$text` in primary care). The analysis also used measured haemoglobin from the 2023 and 2018 national surveys. The analysis described patients served per 100,000 members and compared patients with all members by age, sex, segment and province. The study also described the gap against measured anaemia, primary care, hospital care, referral, length of stay, deaths, other conditions, the amount verified by BPJS Kesehatan and spending concentration. The study assessed equity across membership segments with a representation index, the inverse care law ratio, a concentration index and a chi-square test. The descriptive analysis interpreted the exhibits against five hypotheses in the framework.
+
+**Findings.** In 2024, JKN served `r N$y24$text` weighted patients, or `r N$rate24$text` per 100,000 members. The 2024 rate was `r N$rate_fold$text` times the rate of 2015, while the 2023 survey projects `r N$gap_all_comm$text` million persons with low haemoglobin, and one woman of reproductive age was served for every `r N$gap_wra_ratio$text` women with low haemoglobin. Women made up `r N$fem_pat$text` of patients, and women of reproductive age and children under five made up `r N$prio_share$text` combined. Of the weighted patients, `r N$cov_hosp$text` were recorded in hospital only. Anaemia was the main diagnosis of a hospital claim for `r N$prim_share24$text` of the patients in 2024. The inpatient case fatality was `r N$cfr$text`, and hospital claims recorded a digestive disorder or bleeding for `r N$cm_gi$text` of the patients. From 2015 to 2024, hospital claims with the code in any position cost `r N$cost_any_tril$text`, `r N$cost_ratio$text` times the amount for claims with the code as the main diagnosis. The top 10% of patients accounted for `r N$par10$text` of the amount. Self-paying members were served `r N$icl$text` times as often as subsidised members. The proportion of members served by province did not follow the prevalence measured in the community.
+
+**Interpretation.** **JKN claims record a growing but small part of the anaemia in the community, mostly in hospital and mostly as an accompaniment of other disease, and the proportion of members served follows access to services more than the burden of anaemia.** The number of patients is a lower bound because members who are not tested or not coded do not appear. Anaemia control could be tracked by linking claims to haemoglobin values, dispensing of iron and folic acid tablets and deaths, and by monitoring the proportion of members served by segment and province alongside measured prevalence.
+
+**Keywords:** iron-deficiency anaemia; nutritional anaemia; national health insurance; claims data; haemoglobin; health care costs; health inequality; Indonesia; JKN
+
+{{< include sections/p01_introduction.qmd >}}
+
+{{< include sections/p02_framework.qmd >}}
+
+{{< include sections/p03_data.qmd >}}
+
+{{< include sections/p05_methods.qmd >}}
+
+{{< include sections/p06_results.qmd >}}
+
+{{< include sections/p08_discussion.qmd >}}
+
+{{< include sections/p09_data_required.qmd >}}
+
+{{< include sections/p11_answers.qmd >}}
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+{{< include sections/p10_appendix.qmd >}}
+
+{{< include sections/s_codemap.qmd >}}
+
+{{< include sections/p10b_history.qmd >}}
+
+```{r}
+#| label: write-outputs
+#| include: false
+# Closing steps: the register of every number quoted in the text (outputs/_numbers.csv) and the companion workbook
+# (outputs/anemia_jkn_tables.xlsx and one csv for each sheet in outputs/tables/).
+write_numbers()
+write_workbook()
+```
